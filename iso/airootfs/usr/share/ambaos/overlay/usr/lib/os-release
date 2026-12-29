@@ -1,0 +1,12 @@
+NAME="AmbaOS"
+PRETTY_NAME="AmbaOS 1.0 (Arch Linux)"
+ID=ambaos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;242;193;78"
+LOGO=ambaos-logo
+HOME_URL="https://www.archlinux.org/"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+SUPPORT_URL="https://wiki.archlinux.org/"
+BUG_REPORT_URL="https://gitlab.archlinux.org/archlinux/archiso/-/issues"
+PRIVACY_POLICY_URL="https://www.archlinux.org/policies/"

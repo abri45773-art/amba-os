@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-doctor - cek cepat masalah umum di AmbaOS
+#  Hasil: [ OK ] / [ !! ] untuk tiap pemeriksaan.
+# =====================================================================
+set -uo pipefail
+
+ok()   { printf '  [ OK ] %s\n' "$*"; }
+bad()  { printf '  [ !! ] %s\n' "$*"; }
+info() { printf '  [info] %s\n' "$*"; }
+
+echo "=============== AmbaOS Doctor ==============="
+
+# 1. Firmware & boot
+if [[ -d /sys/firmware/efi ]]; then
+    ok "Booting mode UEFI"
+    if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi enabled; then
+        bad "Secure Boot AKTIF - driver pihak ketiga (mis. NVIDIA) bisa perlu setup ulang"
+    else
+        ok "Secure Boot tidak menghalangi"
+    fi
+else
+    info "Booting mode BIOS/Legacy (normal untuk PC lama)"
+fi
+
+# 2. Ruang disk
+AVAIL_MB="$(df -Pm / | awk 'NR==2{print $4}')"
+if (( AVAIL_MB < 2048 )); then
+    bad "Sisa disk root hanya ${AVAIL_MB} MB - segera bersihkan (clean)"
+else
+    ok "Ruang disk cukup (${AVAIL_MB} MB bebas)"
+fi
+
+# 3. Koneksi internet
+if ping -c1 -W2 1.1.1.1 >/dev/null 2>&1; then
+    ok "Koneksi internet aktif"
+elif getent hosts archlinux.org >/dev/null 2>&1; then
+    ok "DNS jalan tapi ping ICMP diblokir (biasanya tetap normal)"
+else
+    bad "Tidak ada koneksi internet - cek Wi-Fi/kabel di Pengaturan"
+fi
+
+# 4. Layanan gagal
+FAILED="$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')"
+if [[ -n "${FAILED// /}" ]]; then
+    bad "Ada unit systemd gagal: $FAILED"
+    info "Lihat detail: systemctl status <nama-unit>"
+else
+    ok "Semua unit systemd berjalan normal"
+fi
+
+# 5. Lock pacman
+if [[ -e /var/lib/pacman/db.lck ]]; then
+    bad "Database pacman terkunci (/var/lib/pacman/db.lck)"
+    info "Kalau tidak ada pacman yang jalan: sudo rm /var/lib/pacman/db.lck"
+else
+    ok "Database pacman tidak terkunci"
+fi
+
+# 6. Update tertunda
+if [[ -f /var/lib/pacman/sync/core.db ]]; then
+    info "Jumlah paket terpasang: $(pacman -Q | wc -l)"
+fi
+ORPHANS="$(pacman -Qdtq 2>/dev/null | wc -l)"
+if (( ORPHANS > 0 )); then
+    info "$ORPHANS paket yatim (orphan) - bersihkan dengan: sudo pacman -Rns \$(pacman -Qdtq)"
+else
+    ok "Tidak ada paket yatim"
+fi
+
+# 7. Grup pengguna
+REAL_USER="${SUDO_USER:-$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)}"
+if [[ -n "$REAL_USER" ]]; then
+    GROUPS_USER="$(id -nG "$REAL_USER" 2>/dev/null)"
+    for g in wheel; do
+        if [[ " $GROUPS_USER " == *" $g "* ]]; then ok "Pengguna $REAL_USER ada di grup $g"; else bad "Pengguna $REAL_USER TIDAK ada di grup $g (sudo tidak akan jalan)"; fi
+    done
+    if command -v docker >/dev/null 2>&1; then
+        if [[ " $GROUPS_USER " == *" docker "* ]]; then ok "Pengguna $REAL_USER ada di grup docker"; else info "Pengguna $REAL_USER belum di grup docker (sudo usermod -aG docker $REAL_USER)"; fi
+    fi
+fi
+
+# 8. Swap
+if swapon --show 2>/dev/null | grep -q .; then
+    ok "Swap aktif ($(swapon --show --noheadings --bytes | awk '{s+=$3} END{printf "%.1f GiB", s/1024/1024/1024}'))"
+else
+    bad "Tidak ada swap aktif - pasang zram-generator atau buat swapfile"
+fi
+
+# 9. Audio & grafis
+if pgrep -x pipewire >/dev/null 2>&1 || pgrep -x wireplumber >/dev/null 2>&1; then
+    ok "Audio (PipeWire) berjalan"
+else
+    bad "PipeWire tidak berjalan - coba login ulang"
+fi
+if [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
+    ok "Sesi Wayland"
+elif [[ "${XDG_SESSION_TYPE:-}" == "x11" ]]; then
+    ok "Sesi X11"
+else
+    info "Tidak berada di sesi grafis (tty/SSH)"
+fi
+
+# 10. Laporan error journal
+ERRS="$(journalctl -p 3 -b --no-pager 2>/dev/null | grep -vc '^-- ' || true)"
+info "Pesan error di journal boot ini: ${ERRS:-0} (lihat: journalctl -p 3 -b)"
+
+echo "============================================="

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Panduan AmbaOS
+Name[en]=AmbaOS Guide
+Comment=Buka buku panduan pengguna AmbaOS
+Comment[en]=Open the AmbaOS user guide
+Exec=xdg-open /usr/share/ambaos/panduan.html
+Icon=help-browser
+Terminal=false
+Categories=Documentation;Utility;

@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-extras - pasang aplikasi tambahan dengan satu klik (zenity)
+#  Sumber: repo resmi Arch (pacman), Flathub (flatpak), dan AUR (yay).
+# =====================================================================
+set -uo pipefail
+
+APP_TITLE="AmbaOS - Aplikasi Tambahan"
+
+command -v zenity >/dev/null 2>&1 || { echo "zenity tidak terpasang"; exit 1; }
+
+# Pastikan repo Flathub (user) tersedia
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --user --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+fi
+
+# --- Daftar aplikasi: "Nama|Sumber|ID paket|Keterangan" ----------------
+# Sumber: pacman | flatpak | aur
+APPS=(
+"Google Chrome|aur|google-chrome|Browser paling populer (versi resmi Google)"
+"VS Code (Microsoft)|aur|visual-studio-code-bin|Versi resmi dengan Marketplace (Code OSS sudah terpasang)"
+"Brave Browser|aur|brave-bin|Browser fokus privasi"
+"Discord|flatpak|com.discordapp.Discord|Chat komunitas & developer"
+"Spotify|flatpak|com.spotify.Client|Musik streaming"
+"Telegram Desktop|flatpak|org.telegram.desktop|Aplikasi chat"
+"Android Studio|flatpak|com.google.AndroidStudio|IDE untuk membuat aplikasi Android"
+"Postman|flatpak|com.getpostman.Postman|Tes & dokumentasi API"
+"Slack|flatpak|com.slack.Slack|Komunikasi tim"
+"Zoom|flatpak|us.zoom.Zoom|Video meeting"
+"Obsidian|flatpak|md.obsidian.Obsidian|Catatan markdown"
+"GIMP|pacman|gimp|Editor gambar"
+"Inkscape|pacman|inkscape|Editor vektor (SVG)"
+"OBS Studio|pacman|obs-studio|Rekam layar & streaming"
+"KeePassXC|pacman|keepassxc|Penyimpan password"
+"Flameshot|pacman|flameshot|Screenshot dengan anotasi"
+"Transmission|pacman|transmission-gtk|Torrent client"
+"qBittorrent|pacman|qbittorrent|Torrent client alternatif"
+)
+
+# --- Bangun daftar checklist -------------------------------------------
+ARGS=()
+for item in "${APPS[@]}"; do
+    IFS='|' read -r name src id desc <<<"$item"
+    ARGS+=(FALSE "$name" "$src" "$desc")
+done
+
+SELECTED="$(zenity --list --checklist --title="$APP_TITLE" --width=860 --height=560 \
+    --text="Centang aplikasi yang ingin dipasang, lalu klik <b>Pasang</b>.\nButuh koneksi internet. Proses bisa memakan waktu beberapa menit." \
+    --column="Pilih" --column="Aplikasi" --column="Sumber" --column="Keterangan" \
+    "${ARGS[@]}" \
+    --ok-label="Pasang" --cancel-label="Batal" \
+    --separator="\n" --print-column=2 2>/dev/null)" || exit 0
+[[ -z "$SELECTED" ]] && exit 0
+
+# --- Siapkan progress bar (zenity membaca dari FIFO) --------------------
+LOG="$(mktemp)"
+FIFO="$(mktemp -u)"
+mkfifo "$FIFO"
+zenity --progress --pulsate --auto-close --no-cancel --title="$APP_TITLE" \
+    --text="Menyiapkan..." --width=480 <"$FIFO" 2>/dev/null &
+ZPID=$!
+exec 3>"$FIFO"
+
+FAILED=()
+COUNT=0
+
+# yay (AUR helper) hanya dipasang kalau ada aplikasi AUR yang dipilih
+needs_yay=0
+while IFS= read -r name; do
+    for item in "${APPS[@]}"; do
+        IFS='|' read -r n src id desc <<<"$item"
+        [[ "$n" == "$name" && "$src" == "aur" ]] && needs_yay=1
+    done
+done <<<"$SELECTED"
+
+if [[ $needs_yay -eq 1 ]] && ! command -v yay >/dev/null 2>&1; then
+    echo "# Memasang AUR helper (yay)..." >&3
+    echo "==> Memasang AUR helper (yay) lebih dulu..." >>"$LOG"
+    pkexec /usr/local/bin/ambaos-postinstall --yay >>"$LOG" 2>&1 \
+        || echo "GAGAL: yay" >>"$LOG"
+fi
+
+while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    src=""; id=""
+    for item in "${APPS[@]}"; do
+        IFS='|' read -r n s i d <<<"$item"
+        if [[ "$n" == "$name" ]]; then src="$s"; id="$i"; break; fi
+    done
+    [[ -z "$id" ]] && continue
+
+    COUNT=$((COUNT + 1))
+    echo "# Memasang $name ($src)..." >&3
+    echo "" >>"$LOG"
+    echo "==> [$COUNT] $name ($src: $id)" >>"$LOG"
+
+    case "$src" in
+        pacman)  pkexec pacman -S --needed --noconfirm "$id" >>"$LOG" 2>&1 ;;
+        flatpak) flatpak install -y --user flathub "$id" >>"$LOG" 2>&1 ;;
+        aur)     yay -S --needed --noconfirm "$id" >>"$LOG" 2>&1 ;;
+    esac
+    rc=$?
+    if [[ $rc -ne 0 ]]; then
+        echo "GAGAL memasang $name (kode $rc)" >>"$LOG"
+        FAILED+=("$name")
+    fi
+done <<<"$SELECTED"
+
+# Tutup progress bar
+exec 3>&-
+wait "$ZPID" 2>/dev/null
+rm -f "$FIFO"
+
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+    zenity --text-info --title="$APP_TITLE - sebagian gagal" --width=800 --height=480 \
+        --filename="$LOG" \
+        --text="Beberapa aplikasi gagal dipasang: ${FAILED[*]}\nLihat log di bawah ini:" 2>/dev/null
+else
+    zenity --info --title="$APP_TITLE" --width=440 \
+        --text="Selesai! $COUNT aplikasi berhasil dipasang.\nCari di menu aplikasi atau lewat Activities." 2>/dev/null
+fi
+rm -f "$LOG"

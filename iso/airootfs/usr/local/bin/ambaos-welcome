@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-welcome - pusat kendali ramah pemula (berbasis zenity)
+#  Muncul otomatis sekali saat login pertama, bisa dibuka kapan saja
+#  dari menu aplikasi ("Selamat Datang di AmbaOS") atau perintah
+#  `ambaos-welcome`.
+# =====================================================================
+set -uo pipefail
+
+APP_TITLE="AmbaOS"
+GUIDE="/usr/share/ambaos/panduan.html"
+AUTOSTART=0
+[[ "${1:-}" == "--autostart" ]] && AUTOSTART=1
+
+# Di ISO live tidak perlu: installer grafis sudah terbuka otomatis
+[[ -d /run/archiso ]] && exit 0
+
+# Hanya tampil sekali otomatis
+MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/ambaos/welcome-shown"
+if [[ $AUTOSTART -eq 1 ]]; then
+    [[ -f "$MARKER" ]] && exit 0
+    mkdir -p "$(dirname "$MARKER")" 2>/dev/null && touch "$MARKER" 2>/dev/null
+fi
+
+command -v zenity >/dev/null 2>&1 || { echo "zenity tidak terpasang"; exit 1; }
+
+say() {
+    zenity --info --title="$APP_TITLE" --width=440 --text="$1" 2>/dev/null
+}
+
+# Jalankan perintah root (lewat pkexec) sambil menampilkan progress.
+# $1 = judul progress, sisanya = perintah
+run_root_progress() {
+    local title="$1"; shift
+    local log rc
+    log="$(mktemp)"
+
+    pkexec "$@" >"$log" 2>&1 &
+    local pid=$!
+
+    ( while kill -0 "$pid" 2>/dev/null; do echo "# $title"; sleep 0.4; done ) |
+        zenity --progress --pulsate --auto-close --no-cancel \
+               --title="$APP_TITLE" --text="$title..." --width=480 2>/dev/null
+
+    wait "$pid"; rc=$?
+
+    if [[ $rc -eq 126 || $rc -eq 127 ]]; then
+        say "Dibatalkan atau butuh izin admin."
+    elif [[ $rc -ne 0 ]]; then
+        zenity --text-info --title="$APP_TITLE - ada masalah" --width=780 --height=460 \
+               --filename="$log" \
+               --text="Perintah gagal (kode $rc). Salin pesan di bawah ini bila perlu bantuan:" 2>/dev/null
+    fi
+    rm -f "$log"
+    return $rc
+}
+
+# --- Tambahkan Flathub (user) di latar belakang, tidak wajib berhasil ---
+if command -v flatpak >/dev/null 2>&1; then
+    ( flatpak remote-add --user --if-not-exists flathub \
+          https://flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 & ) 2>/dev/null
+fi
+
+# --- Menu utama ---------------------------------------------------------
+while true; do
+    choice="$(zenity --list --title="$APP_TITLE" --width=640 --height=470 \
+        --text="<b>Selamat datang di AmbaOS!</b>\nArch Linux yang sudah disiapkan untuk ngoding dan kerja sehari-hari.\nPilih yang ingin Anda lakukan:" \
+        --column="Aksi" --column="Keterangan" \
+        "Perbarui sistem"        "pacman + Flatpak + AUR dalam satu klik" \
+        "Pasang aplikasi tambahan" "Chrome, Discord, Spotify, Android Studio, GIMP, dll." \
+        "Aktifkan firewall"      "Blokir koneksi masuk yang tidak diminta (ufw)" \
+        "Informasi sistem"       "CPU, RAM, disk, GPU, jaringan" \
+        "Cek kesehatan sistem"   "Deteksi masalah umum (ambaos-doctor)" \
+        "Buka panduan AmbaOS"    "Panduan pemakaian dan troubleshooting" \
+        "Tentang AmbaOS"         "Versi dan informasi proyek" \
+        --ok-label="Jalankan" --cancel-label="Tutup" 2>/dev/null)" || break
+
+    case "$choice" in
+        "Perbarui sistem")
+            if run_root_progress "Memperbarui sistem (bisa beberapa menit)..." \
+                    /usr/local/bin/ambaos-update --yes; then
+                say "Sistem sudah diperbarui ke versi terbaru."
+            fi
+            ;;
+        "Pasang aplikasi tambahan")
+            /usr/local/bin/ambaos-extras
+            ;;
+        "Aktifkan firewall")
+            if run_root_progress "Mengaktifkan firewall..." /usr/bin/ufw --force enable; then
+                say "Firewall aktif.\n\nAturan bawaan: tolak koneksi masuk, izinkan koneksi keluar.\nKelola lewat aplikasi \"Firewall Configuration\" (gufw)."
+            fi
+            ;;
+        "Informasi sistem")
+            ambaos-info | zenity --text-info --title="$APP_TITLE - Info Sistem" \
+                --width=680 --height=460 --font="monospace" 2>/dev/null
+            ;;
+        "Cek kesehatan sistem")
+            ambaos-doctor | zenity --text-info --title="$APP_TITLE - Doctor" \
+                --width=760 --height=520 --font="monospace" 2>/dev/null
+            ;;
+        "Buka panduan AmbaOS")
+            if [[ -f "$GUIDE" ]]; then
+                xdg-open "$GUIDE" >/dev/null 2>&1 &
+            else
+                say "File panduan tidak ditemukan di $GUIDE"
+            fi
+            ;;
+        "Tentang AmbaOS")
+            zenity --info --title="Tentang AmbaOS" --width=460 --text="\
+<b>AmbaOS 1.0</b>
+Arch Linux untuk coding &amp; kerja sehari-hari
+
+- Basis: Arch Linux (rolling release)
+- Desktop: GNOME + ekstensi dash-to-panel
+- Installer: Calamares (grafis)
+- Kernel: linux + linux-lts
+- Swap: zram (terkompresi di RAM)
+- Pembaruan: ambaos-update
+
+Proyek ini hanya menambahkan konfigurasi, skrip, dan pemilihan paket
+di atas Arch Linux resmi. Semua paket berasal dari repo resmi Arch
+(kecuali paket Calamares yang di-build dari AUR)." 2>/dev/null
+            ;;
+        *) break ;;
+    esac
+done

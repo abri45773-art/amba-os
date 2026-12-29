@@ -1,0 +1,40 @@
+# =====================================================================
+#  Branding Calamares untuk AmbaOS
+# =====================================================================
+---
+componentName: ambaos
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+
+windowExpanding: normal
+windowSize: 1020px,600px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "AmbaOS"
+    shortProductName:    "AmbaOS"
+    version:             "1.0"
+    shortVersion:        "1.0"
+    versionedName:       "AmbaOS 1.0"
+    shortVersionedName:  "AmbaOS 1.0"
+    bootloaderEntryName: "AmbaOS"
+    productUrl:          ""
+    supportUrl:          ""
+    knownIssuesUrl:      ""
+    releaseNotesUrl:     ""
+    donateUrl:           ""
+
+images:
+    productLogo:    "logo.png"
+    productIcon:    "logo.png"
+    productWelcome: "welcome.png"
+
+style:
+    SidebarBackground:        "#141828"
+    SidebarText:              "#FFFFFF"
+    SidebarTextCurrent:       "#141828"
+    SidebarBackgroundCurrent: "#F2C14E"

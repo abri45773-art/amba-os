@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1120"/>
+      <stop offset="55%" stop-color="#1b2140"/>
+      <stop offset="100%" stop-color="#2a3566"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="78%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#f2c14e" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f2c14e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="12%" cy="92%" r="60%">
+      <stop offset="0%" stop-color="#5b7cfa" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#5b7cfa" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#grid)"/>
+  <rect width="1920" height="1080" fill="url(#glow1)"/>
+  <rect width="1920" height="1080" fill="url(#glow2)"/>
+
+  <!-- bentuk dekoratif -->
+  <circle cx="1660" cy="150" r="230" fill="none" stroke="#f2c14e" stroke-opacity="0.20" stroke-width="2"/>
+  <circle cx="1660" cy="150" r="300" fill="none" stroke="#f2c14e" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="170" cy="960" r="260" fill="#5b7cfa" fill-opacity="0.10" filter="url(#soft)"/>
+
+  <!-- jendela terminal dekoratif -->
+  <g transform="translate(1180 300)" opacity="0.9">
+    <rect width="620" height="420" rx="18" fill="#0b0f1c" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.12"/>
+    <circle cx="34" cy="32" r="8" fill="#ff5f57"/>
+    <circle cx="60" cy="32" r="8" fill="#febc2e"/>
+    <circle cx="86" cy="32" r="8" fill="#28c840"/>
+    <g font-family="monospace" font-size="22">
+      <text x="32" y="96" fill="#7ee787">$</text><text x="56" y="96" fill="#e6edf3">git clone https://github.com/saya/proyek</text>
+      <text x="32" y="136" fill="#7ee787">$</text><text x="56" y="136" fill="#e6edf3">cd proyek &amp;&amp; code .</text>
+      <text x="32" y="176" fill="#7ee787">$</text><text x="56" y="176" fill="#e6edf3">python3 -m venv .venv &amp;&amp; source .venv/bin/activate</text>
+      <text x="32" y="216" fill="#7ee787">$</text><text x="56" y="216" fill="#e6edf3">docker compose up -d</text>
+      <text x="32" y="256" fill="#7ee787">$</text><text x="56" y="256" fill="#f2c14e">ambaos-update</text>
+      <text x="32" y="296" fill="#8b949e">==&gt; Memperbarui paket sistem (pacman)...</text>
+      <text x="32" y="336" fill="#7ee787">$</text><text x="56" y="336" fill="#e6edf3">_</text>
+    </g>
+  </g>
+
+  <!-- logo & nama -->
+  <g transform="translate(150 380)">
+    <rect width="150" height="150" rx="34" fill="#141828" stroke="#f2c14e" stroke-opacity="0.55" stroke-width="2"/>
+    <text x="75" y="98" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="86" fill="#f2c14e">A</text>
+    <text x="75" y="128" text-anchor="middle" font-family="monospace" font-size="22" fill="#aab2c8">&lt;/&gt;</text>
+    <text x="0" y="240" font-family="sans-serif" font-weight="bold" font-size="92" fill="#f5f6fa">AmbaOS</text>
+    <text x="4" y="292" font-family="sans-serif" font-size="30" fill="#f2c14e">Arch Linux untuk coding &amp; kerja sehari-hari</text>
+    <text x="4" y="336" font-family="monospace" font-size="22" fill="#8b93ad">build 1.0 · GNOME · zram · Calamares</text>
+  </g>
+</svg>

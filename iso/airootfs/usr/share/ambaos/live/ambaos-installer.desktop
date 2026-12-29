@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Install AmbaOS
+Name[id]=Pasang AmbaOS
+Comment=Install AmbaOS to the hard disk
+Comment[id]=Pasang AmbaOS ke harddisk
+Exec=/usr/bin/sudo -E /usr/bin/calamares
+Icon=ambaos-logo
+Terminal=false
+Categories=System;
+X-GNOME-Autostart-Delay=6
+X-GNOME-Autostart-enabled=true

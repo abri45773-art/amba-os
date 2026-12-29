@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan AmbaOS — Arch Linux untuk coding &amp; kerja sehari-hari</title>
+<style>
+  :root {
+    --bg: #f7f8fb;
+    --panel: #ffffff;
+    --ink: #1a1f2e;
+    --muted: #5a6478;
+    --line: #e3e7ef;
+    --brand: #b8860b;
+    --brand-strong: #8a6508;
+    --brand-soft: #fdf4dc;
+    --code-bg: #10141f;
+    --code-ink: #e6edf3;
+    --ok: #1f7a4d;
+    --warn: #a35a00;
+    --bad: #b3261e;
+    --info: #1f5fa8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1220;
+      --panel: #151b2e;
+      --ink: #e8ecf5;
+      --muted: #9aa5bd;
+      --line: #26304a;
+      --brand: #f2c14e;
+      --brand-strong: #f7d47a;
+      --brand-soft: #2a2412;
+      --code-bg: #0a0d17;
+      --code-ink: #e6edf3;
+      --ok: #4cc38a;
+      --warn: #f0a742;
+      --bad: #ff7b72;
+      --info: #79b8ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 -apple-system, "Segoe UI", Roboto, "Noto Sans", "DejaVu Sans", sans-serif;
+  }
+  .wrap { display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; gap: 0; }
+  /* ---------- sidebar ---------- */
+  aside {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 26px 20px 40px 24px; border-right: 1px solid var(--line); background: var(--panel);
+  }
+  aside .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  aside .brand .mark {
+    width: 42px; height: 42px; border-radius: 11px; flex: 0 0 auto;
+    background: linear-gradient(160deg, #141828, #2a3566);
+    display: grid; place-items: center; color: #f2c14e; font-weight: 800; font-size: 20px;
+    box-shadow: inset 0 0 0 1.5px rgba(242,193,78,.5);
+  }
+  aside .brand b { font-size: 18px; letter-spacing: .2px; }
+  aside .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 18px; }
+  aside nav a {
+    display: block; color: var(--muted); text-decoration: none; font-size: 13.5px;
+    padding: 5px 8px; border-radius: 7px; border-left: 2px solid transparent;
+  }
+  aside nav a:hover { color: var(--ink); background: var(--brand-soft); }
+  aside nav a.lvl1 { color: var(--ink); font-weight: 600; margin-top: 12px; }
+  aside nav a.lvl2 { padding-left: 20px; }
+  /* ---------- main ---------- */
+  main { padding: 38px 46px 90px; min-width: 0; }
+  header.hero {
+    background: linear-gradient(135deg, #141828 0%, #1b2140 55%, #2a3566 100%);
+    color: #f5f6fa; border-radius: 20px; padding: 34px 36px; margin-bottom: 34px;
+    position: relative; overflow: hidden;
+  }
+  header.hero::after {
+    content: ""; position: absolute; right: -70px; top: -90px; width: 300px; height: 300px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(242,193,78,.32), rgba(242,193,78,0) 68%);
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -.4px; }
+  header.hero p { margin: 0; max-width: 62ch; color: #c9d1e6; }
+  header.hero .tags { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 1; }
+  header.hero .tags span {
+    font-size: 12.5px; padding: 4px 11px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+  }
+  h2 { font-size: 24px; margin: 46px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); letter-spacing: -.2px; }
+  h2 .num { color: var(--brand); font-weight: 800; margin-right: 8px; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  h4 { font-size: 15.5px; margin: 20px 0 6px; }
+  p { margin: 10px 0; }
+  a { color: var(--brand-strong); }
+  code {
+    font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace;
+    font-size: .89em; background: var(--brand-soft); color: var(--ink);
+    padding: 1.5px 5px; border-radius: 5px; border: 1px solid var(--line);
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); padding: 15px 17px; border-radius: 12px;
+    overflow-x: auto; font-size: 13.5px; line-height: 1.55; margin: 12px 0 16px;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+  pre .c { color: #8b949e; }
+  pre .k { color: #7ee787; }
+  pre .a { color: #f2c14e; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 14.2px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--brand-soft); font-weight: 650; }
+  tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+  .note, .warn, .tip, .danger {
+    border-radius: 12px; padding: 13px 16px 13px 18px; margin: 14px 0; border-left: 4px solid;
+    background: var(--panel); box-shadow: 0 1px 0 rgba(0,0,0,.03);
+  }
+  .note  { border-color: var(--info); }
+  .tip   { border-color: var(--ok); }
+  .warn  { border-color: var(--warn); }
+  .danger{ border-color: var(--bad); }
+  .note b, .tip b, .warn b, .danger b { display: inline-block; margin-right: 4px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 15px 17px; }
+  .card h4 { margin: 0 0 6px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .card .big { font-size: 22px; font-weight: 750; color: var(--brand-strong); display: block; margin-bottom: 2px; }
+  .steps { counter-reset: s; padding: 0; list-style: none; margin: 14px 0; }
+  .steps > li { position: relative; padding: 0 0 14px 44px; }
+  .steps > li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--brand); color: #141828; font-weight: 750; font-size: 14px;
+    display: grid; place-items: center;
+  }
+  .kbd {
+    display: inline-block; font-family: ui-monospace, monospace; font-size: 12.5px; padding: 1px 6px;
+    border-radius: 6px; border: 1px solid var(--line); background: var(--panel);
+    box-shadow: 0 1.5px 0 var(--line); white-space: nowrap;
+  }
+  .pill { font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+  .pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .pill.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+  .tree { font-family: ui-monospace, monospace; font-size: 13.2px; line-height: 1.55; white-space: pre; overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+  @media (max-width: 960px) {
+    .wrap { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 18px; }
+    aside nav { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+    aside nav a.lvl1 { margin-top: 0; }
+    aside nav a.lvl2 { display: none; }
+    main { padding: 24px 18px 70px; }
+    header.hero { padding: 26px 22px; }
+    header.hero h1 { font-size: 27px; }
+  }
+  @media print { aside { display: none; } .wrap { display: block; } main { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<aside>
+  <div class="brand"><div class="mark">A</div><b>AmbaOS</b></div>
+  <p class="sub">Panduan pengguna &amp; pengembang<br>Versi 1.0 · Arch Linux</p>
+  <nav>
+    <a class="lvl1" href="#apa">1. Apa itu AmbaOS?</a>
+    <a class="lvl2" href="#fitur">Fitur &amp; isi paket</a>
+    <a class="lvl2" href="#cocok">Cocok untuk siapa</a>
+    <a class="lvl1" href="#build">2. Membuat ISO</a>
+    <a class="lvl2" href="#build-docker">Dengan Docker</a>
+    <a class="lvl2" href="#build-arch">Di Arch asli</a>
+    <a class="lvl1" href="#coba">3. Mencoba di QEMU</a>
+    <a class="lvl1" href="#usb">4. Membakar ke USB</a>
+    <a class="lvl1" href="#instal">5. Instalasi (Calamares)</a>
+    <a class="lvl2" href="#instal-langkah">Langkah demi langkah</a>
+    <a class="lvl2" href="#instal-dualboot">Dual-boot Windows</a>
+    <a class="lvl2" href="#instal-partisi">Partisi manual</a>
+    <a class="lvl1" href="#desktop">6. Tur desktop GNOME</a>
+    <a class="lvl1" href="#update">7. Update &amp; perawatan</a>
+    <a class="lvl1" href="#aplikasi">8. Memasang aplikasi</a>
+    <a class="lvl1" href="#ngoding">9. Siap ngoding</a>
+    <a class="lvl1" href="#terminal">10. Terminal &amp; alias</a>
+    <a class="lvl1" href="#masalah">11. Troubleshooting</a>
+    <a class="lvl1" href="#kustom">12. Kustomisasi proyek</a>
+    <a class="lvl1" href="#keamanan">13. Keamanan</a>
+    <a class="lvl1" href="#faq">14. FAQ</a>
+    <a class="lvl1" href="#kredit">15. Kredit</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <h1>AmbaOS</h1>
+  <p>Distro desktop berbasis <b>Arch Linux</b> yang sudah disiapkan untuk ngoding dan kerja sehari-hari — ramah pemula, tanpa mengorbankan kekuatan Arch.</p>
+  <div class="tags">
+    <span>GNOME + dash-to-panel</span><span>Installer Calamares</span><span>Ext4 · zram</span>
+    <span>VS Code · Git · Python · Node · Go · Rust · Docker</span><span>UEFI + BIOS</span>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="apa"><span class="num">1</span>Apa itu AmbaOS?</h2>
+<p>AmbaOS adalah <b>Arch Linux yang sudah dirakit</b>. Arch Linux asli sengaja dibuat kosong: setelah dipasang, Anda
+mendapat terminal dan harus memilih sendiri desktop, font, installer, dan alat-alat kerja. AmbaOS mengambil alih
+bagian itu: desktop GNOME yang sudah ditata, installer grafis, dukungan <i>dual-boot</i>, dan tumpukan alat programmer
+yang langsung bisa dipakai.</p>
+<p>Yang penting: AmbaOS <b>bukan</b> distro turunan dengan repo sendiri. Semua paket berasal dari repo resmi Arch
+(<code>core</code> dan <code>extra</code>). AmbaOS hanya menambahkan konfigurasi, skrip bantuan, pemilihan paket, dan
+branding. Artinya Anda tetap mendapat pembaruan Arch, AUR, dan dokumentasi Arch Wiki yang berlaku.</p>
+
+<div class="grid2">
+  <div class="card"><span class="big">158</span>paket terpilih (≈1.000 dengan dependensi)</div>
+  <div class="card"><span class="big">2</span>kernel: <code>linux</code> + <code>linux-lts</code> cadangan</div>
+  <div class="card"><span class="big">0</span>partisi swap — pakai <code>zram</code></div>
+  <div class="card"><span class="big">1</span>perintah untuk update: <code>ambaos-update</code></div>
+</div>
+
+<h3 id="fitur">Fitur &amp; isi paket</h3>
+<table>
+  <thead><tr><th>Kategori</th><th>Isi</th></tr></thead>
+  <tbody>
+    <tr><td>Basis</td><td>Arch rolling release, kernel <code>linux</code> + <code>linux-lts</code>, <code>zram-generator</code> (swap terkompresi di RAM), <code>systemd-timesyncd</code>, <code>reflector</code> (mirror otomatis Indonesia/Singapura)</td></tr>
+    <tr><td>Desktop</td><td>GNOME + <code>dash-to-panel</code> (taskbar ala Windows), <code>desktop-icons-ng</code> (ikon di desktop), <code>appindicator</code> (ikon tray), <code>caffeine</code>; tema gelap, font JetBrains Mono Nerd Font, wallpaper khas AmbaOS</td></tr>
+    <tr><td>Installer</td><td><b>Calamares</b> grafis (offline) dengan branding AmbaOS; cadangan <code>archinstall</code></td></tr>
+    <tr><td>Coding</td><td>VS Code (Code OSS), Neovim, kitty, tmux, git + git-lfs + gh + lazygit, Python + pip + uv, Node.js + npm + pnpm, Go, Rust, PHP + Composer, JDK 21, Docker + Compose + buildx, clang/lld, cmake, ninja, gdb, strace, shellcheck, meld, sqlite</td></tr>
+    <tr><td>CLI harian</td><td>eza, bat, ripgrep, fd, fzf, jq, go-yq, btop, htop, fastfetch, tree, plocate, 7zip, unrar, bind (dig), nmap, traceroute</td></tr>
+    <tr><td>Kantor &amp; harian</td><td>LibreOffice Fresh + paket bahasa Indonesia, Firefox, Thunderbird, VLC + codec GStreamer, CUPS (printer), Deja Dup (backup), ufw + gufw (firewall), Flatpak + Flathub</td></tr>
+    <tr><td>Bantuan</td><td><code>ambaos-welcome</code>, <code>ambaos-extras</code>, <code>ambaos-update</code>, <code>ambaos-info</code>, <code>ambaos-doctor</code>, panduan ini (offline)</td></tr>
+  </tbody>
+</table>
+
+<h3 id="cocok">Cocok untuk siapa</h3>
+<ul>
+  <li><b>Pemula yang ingin belajar Linux “beneran”</b> — Arch tanpa harus merakit semuanya dari nol.</li>
+  <li><b>Mahasiswa / pelajar coding</b> — semua toolchain sudah ada; cukup buka terminal atau VS Code.</li>
+  <li><b>Programmer yang pindah dari Windows</b> — taskbar, menu aplikasi, ikon desktop, dan installer grafis terasa familiar.</li>
+  <li><b>Yang punya laptop lama</b> — GNOME + zram masih nyaman di RAM 4 GB; bisa juga memilih <code>archinstall</code> dengan desktop lebih ringan.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="build"><span class="num">2</span>Membuat ISO sendiri</h2>
+<p>ISO AmbaOS dibangun dengan <code>archiso</code>, alat resmi Arch untuk membuat image live. Anda tidak perlu Arch
+untuk membangunnya — cukup Docker.</p>
+
+<h3 id="build-docker">2.1 Dengan Docker (host apa pun: Windows WSL, Ubuntu, macOS, dll.)</h3>
+<pre><code><span class="c"># dari akar folder proyek</span>
+chmod +x scripts/*.sh
+./scripts/build-iso-docker.sh        <span class="c"># atau: make iso-docker</span></code></pre>
+<p>Skrip menjalankan tiga tahap:</p>
+<ol>
+  <li><b>Build paket Calamares dari AUR</b> — hanya sekali; hasilnya disimpan di <code>repo/calamares-*.pkg.tar.zst</code>. Kenapa? Paket <code>calamares</code> sudah tidak ada di repo resmi Arch, jadi harus di-build sendiri.</li>
+  <li><b>Validasi</b> — semua nama paket di <code>iso/packages.x86_64</code> di-resolve ke repo resmi + repo lokal. Gagal di sini berarti ada salah ketik nama paket.</li>
+  <li><b><code>mkarchiso</code></b> — mengunduh paket, menjalankan <code>customize_airootfs.sh</code> di chroot, membuat <code>airootfs.sfs</code>, dan merakit ISO (<code>xorriso</code>).</li>
+</ol>
+<div class="note"><b>Catatan:</b> build butuh container <code>--privileged</code> (untuk mount <code>/proc</code>, <code>/sys</code>, <code>/dev</code> di chroot), koneksi internet, dan sekitar 10 GB ruang disk bebas (paket + work dir).</div>
+<p>Hasil akhir: <code>out/ambaos-YYYY.MM.DD-x86_64.iso</code>.</p>
+
+<h3 id="build-arch">2.2 Di Arch Linux asli</h3>
+<pre><code>sudo pacman -S archiso
+sudo ./scripts/build-iso.sh          <span class="c"># atau: make iso</span></code></pre>
+
+<h4>Opsi build yang sering diubah</h4>
+<table>
+  <thead><tr><th>Ingin</th><th>Ubah di</th></tr></thead>
+  <tbody>
+    <tr><td>Nama, label, versi distro</td><td><code>iso/profiledef.sh</code>: <code>iso_name</code>, <code>iso_label</code>, <code>iso_publisher</code>, <code>iso_application</code>, <code>iso_version</code></td></tr>
+    <tr><td>ISO lebih kecil</td><td><code>airootfs_image_tool_options</code> → ganti <code>'zstd' '8'</code> dengan <code>'xz' '-Xbcj' 'x86'</code> (hasil lebih kecil, build 5–10× lebih lama)</td></tr>
+    <tr><td>Tambah/hapus paket</td><td><code>iso/packages.x86_64</code> (lalu jalankan <code>./scripts/check-packages.sh</code>)</td></tr>
+    <tr><td>Boot mode</td><td><code>iso/profiledef.sh</code> → <code>bootmodes=('bios.syslinux' 'uefi.systemd-boot')</code></td></tr>
+    <tr><td>Parameter kernel live</td><td><code>iso/efiboot/loader/entries/*.conf</code>, <code>iso/grub/grub.cfg</code>, <code>iso/syslinux/archiso_sys-linux.cfg</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="coba"><span class="num">3</span>Mencoba di QEMU (tanpa USB)</h2>
+<pre><code>./scripts/run-qemu.sh            <span class="c"># UEFI, RAM 4 GB, 4 vCPU, disk 24 GB</span>
+./scripts/run-qemu.sh --bios     <span class="c"># mode BIOS</span>
+./scripts/run-qemu.sh --disk 40  <span class="c"># disk uji 40 GB</span></code></pre>
+<p>Di dalam VM: tunggu hingga desktop GNOME muncul, installer Calamares akan terbuka otomatis setelah ±6 detik.
+Akun live: <code>liveuser</code> / <code>liveuser</code>.</p>
+<div class="tip"><b>Tips:</b> di QEMU, gunakan <span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">G</span> untuk melepas kursor dari jendela VM. Untuk VirtualBox, beri RAM ≥ 4096 MB, aktifkan EFI bila ingin menguji UEFI, dan pilih controller <i>VirtIO</i>/<i>SATA</i> (hindari <i>NVMe</i> pada mesin lama).</div>
+
+<!-- ============================================================ -->
+<h2 id="usb"><span class="num">4</span>Membakar ISO ke USB</h2>
+<table>
+  <thead><tr><th>Sistem</th><th>Alat &amp; cara</th></tr></thead>
+  <tbody>
+    <tr><td>Linux</td><td><code>sudo dd if=out/ambaos-*.iso of=/dev/sdX bs=4M status=progress oflag=sync</code> — pastikan <code>/dev/sdX</code> adalah USB Anda (cek dengan <code>lsblk</code>). Semua data di USB akan hilang.</td></tr>
+    <tr><td>Windows</td><td><b>Rufus</b> (pilih mode <i>DD Image</i> saat diminta) atau <b>balenaEtcher</b></td></tr>
+    <tr><td>Semua OS</td><td><b>Ventoy</b> — cukup salin file ISO ke partisi Ventoy, tidak perlu “bakar”</td></tr>
+  </tbody>
+</table>
+<div class="warn"><b>Perhatian:</b> ISO ini <b>tidak ditandatangani</b> untuk Secure Boot. Jika firmware Anda mengaktifkan Secure Boot, matikan dulu di menu BIOS/UEFI, atau tambahkan kunci Anda sendiri (lihat bagian <a href="#masalah">Troubleshooting</a>).</div>
+
+<!-- ============================================================ -->
+<h2 id="instal"><span class="num">5</span>Instalasi dengan Calamares</h2>
+<p>Installer berjalan <b>offline</b> — semua yang dibutuhkan sudah ada di dalam ISO. Waktu instalasi kira-kira 5–15 menit
+tergantung kecepatan disk.</p>
+
+<h3 id="instal-langkah">5.1 Langkah demi langkah</h3>
+<ol class="steps">
+  <li><b>Boot dari USB</b> → di menu pilih <b>AmbaOS Live</b> (entri kedua, <i>mode aman / verbose</i>, untuk mencari
+  penyebab kalau gagal boot).</li>
+  <li><b>Desktop muncul</b> → installer terbuka otomatis. Kalau tidak, klik ikon <b>Pasang AmbaOS</b> di menu aplikasi
+  atau jalankan <code>sudo -E calamares</code> di terminal.</li>
+  <li><b>Halaman sambutan</b> → installer memeriksa syarat minimum: RAM ≥ 2 GB dan ruang disk ≥ 12 GB.</li>
+  <li><b>Bahasa &amp; zona waktu</b> → pilih <b>Bahasa Indonesia</b>, format wilayah Indonesia, zona waktu <b>Asia/Jakarta</b>
+  (atau sesuai lokasi Anda).</li>
+  <li><b>Keyboard</b> → <b>English (US)</b> sudah cocok untuk keyboard Indonesia; pilih <i>Indonesian</i> bila tersedia.</li>
+  <li><b>Partisi</b> → pilih <b>Erase disk</b> (hapus seluruh disk) untuk pemasangan baru, atau <b>Manual partitioning</b>
+  untuk mengatur sendiri. Lihat <a href="#instal-dualboot">dual-boot</a> dan <a href="#instal-partisi">partisi manual</a>.
+  Tidak ada pilihan swap — AmbaOS memakai <code>zram</code>.</li>
+  <li><b>Pengguna</b> → isi nama lengkap, nama pengguna (huruf kecil, tanpa spasi), dan password <b>minimal 6 karakter</b>.
+  Password root tidak diminta: Anda akan memakai <code>sudo</code> seperti di Ubuntu.</li>
+  <li><b>Ringkasan</b> → periksa sekali lagi, lalu klik <b>Pasang</b>. Jangan cabut USB atau matikan komputer.</li>
+  <li><b>Selesai</b> → centang <b>Restart now</b>, cabut USB, lalu boot ke sistem terpasang. GRUB akan menampilkan
+  <b>AmbaOS</b> dan <b>AmbaOS (linux-lts)</b>.</li>
+</ol>
+
+<div class="tip"><b>Setelah login pertama</b>, aplikasi <b>Selamat Datang di AmbaOS</b> muncul otomatis: dari situ Anda bisa
+update sistem, memasang aplikasi tambahan (Chrome, Discord, Spotify, Android Studio, …), dan mengaktifkan firewall.</div>
+
+<h3 id="instal-dualboot">5.2 Dual-boot dengan Windows</h3>
+<ol>
+  <li>Di Windows, <b>matikan Fast Startup</b> (Control Panel → Power Options → Choose what the power buttons do) dan
+  <b>matikan BitLocker sementara</b> (atau simpan recovery key-nya).</li>
+  <li>Buat ruang kosong: <b>Disk Management</b> → klik kanan partisi Windows → <i>Shrink Volume</i> → sisakan minimal 40 GB
+  <i>unallocated</i>. Jangan buat partisi baru dari situ — biarkan kosong.</li>
+  <li>Boot ISO AmbaOS. Di halaman partisi pilih <b>Manual partitioning</b>, lalu buat di ruang kosong:
+    <ul>
+      <li>partisi <b>EFI</b> (±512 MB–1 GB, format <i>fat32</i>, mount <code>/boot</code>) — kalau sudah ada partisi EFI milik Windows,
+      <b>pakai yang itu</b> (jangan diformat, cukup mount ke <code>/boot</code>);</li>
+      <li>partisi <b>ext4</b> untuk <code>/</code> (sisa ruang).</li>
+    </ul>
+  </li>
+  <li>Lanjutkan instalasi. GRUB akan mendeteksi Windows (<code>os-prober</code> aktif) dan menambahkannya ke menu boot.</li>
+</ol>
+<div class="note"><b>Kalau Windows hilang dari menu GRUB:</b> jalankan <code>sudo grub-mkconfig -o /boot/grub/grub.cfg</code>.
+Kalau Windows tidak terdeteksi, pastikan partisi Windows sudah di-unmount dan <code>os-prober</code> terpasang.</div>
+
+<h3 id="instal-partisi">5.3 Partisi manual (ringkas)</h3>
+<table>
+  <thead><tr><th>Partisi</th><th>Ukuran</th><th>Format</th><th>Mount</th><th>Catatan</th></tr></thead>
+  <tbody>
+    <tr><td>EFI System</td><td>512 MB – 1 GB</td><td>fat32</td><td><code>/boot</code></td><td>Wajib untuk UEFI. Di BIOS/Legacy tidak perlu.</td></tr>
+    <tr><td>Root</td><td>sisa disk (min. 20 GB)</td><td>ext4</td><td><code>/</code></td><td>Semua data &amp; aplikasi ada di sini.</td></tr>
+  </tbody>
+</table>
+<p>AmbaOS hanya mendukung <b>ext4</b> untuk root. Ini disengaja: paling stabil, paling mudah dirawat, dan cocok dengan
+GRUB tanpa konfigurasi subvolume.</p>
+
+<!-- ============================================================ -->
+<h2 id="desktop"><span class="num">6</span>Tur desktop GNOME</h2>
+<p>Tampilan AmbaOS memakai GNOME dengan ekstensi <b>Dash to Panel</b>: ada <b>taskbar di bawah</b> dengan tombol aplikasi,
+daftar jendela, dan system tray — mirip Windows, tapi isinya GNOME asli.</p>
+<div class="grid2">
+  <div class="card"><h4>Panel bawah</h4><p>Kiri: tombol <b>Applications</b> (menu semua aplikasi) + favorit. Tengah: jendela yang terbuka. Kanan: jam, jaringan, suara, baterai, menu daya.</p></div>
+  <div class="card"><h4>Activities (kiri atas)</h4><p>Klik <span class="kbd">Super</span> atau arahkan kursor ke pojok kiri atas untuk mencari aplikasi, jendela, dan workspace.</p></div>
+  <div class="card"><h4>Pengaturan</h4><p>Menu kanan → <b>Settings</b> (Wi-Fi, Bluetooth, tampilan, keyboard, pengguna, dsb.). Tampilan lebih lanjut: <b>GNOME Tweaks</b>.</p></div>
+  <div class="card"><h4>Files</h4><p><code>~/Projects</code> untuk kode, <code>~/Documents</code>, <code>~/Downloads</code>. Klik kanan → <i>Open in Terminal</i>.</p></div>
+</div>
+
+<h3>Pintasan penting</h3>
+<table>
+  <thead><tr><th>Pintasan</th><th>Fungsi</th></tr></thead>
+  <tbody>
+    <tr><td><span class="kbd">Super</span></td><td>Activities / cari aplikasi</td></tr>
+    <tr><td><span class="kbd">Super</span> + ketik nama aplikasi</td><td>Luncurkan aplikasi (mis. “code”, “firefox”, “terminal”)</td></tr>
+    <tr><td><span class="kbd">Super</span>+<span class="kbd">T</span></td><td>Buka terminal (GNOME Console)</td></tr>
+    <tr><td><span class="kbd">Super</span>+<span class="kbd">E</span></td><td>Buka Files</td></tr>
+    <tr><td><span class="kbd">Alt</span>+<span class="kbd">Tab</span> / <span class="kbd">Super</span>+<span class="kbd">Tab</span></td><td>Ganti jendela / aplikasi</td></tr>
+    <tr><td><span class="kbd">Super</span>+<span class="kbd">←</span>/<span class="kbd">→</span></td><td>Susun jendela ke setengah layar</td></tr>
+    <tr><td><span class="kbd">Super</span>+<span class="kbd">1..9</span></td><td>Buka aplikasi favorit ke-n di taskbar</td></tr>
+    <tr><td><span class="kbd">PrtSc</span></td><td>Screenshot (pilih area/jendela/layar penuh)</td></tr>
+    <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">T</span></td><td>Buka kitty (terminal cepat dengan GPU) — jika sudah diatur di GNOME Settings → Keyboard</td></tr>
+    <tr><td><span class="kbd">Super</span>+<span class="kbd">L</span></td><td>Kunci layar</td></tr>
+  </tbody>
+</table>
+
+<h3>Di mana file konfigurasi saya?</h3>
+<table>
+  <thead><tr><th>Lokasi</th><th>Isi</th></tr></thead>
+  <tbody>
+    <tr><td><code>~/.bashrc</code>, <code>~/.bash_aliases</code></td><td>Konfigurasi &amp; alias bash (sudah diisi AmbaOS)</td></tr>
+    <tr><td><code>~/.config/</code></td><td>Konfigurasi per-aplikasi (kitty, VS Code, dll.)</td></tr>
+    <tr><td><code>/etc/skel/</code></td><td>Cetakan file awal untuk pengguna baru</td></tr>
+    <tr><td><code>/etc/dconf/db/local.d/00-ambaos</code></td><td>Default GNOME untuk semua pengguna (setelah diubah: <code>sudo dconf update</code>)</td></tr>
+    <tr><td><code>/etc/calamares/</code></td><td>Konfigurasi installer (hanya ada di ISO live)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="update"><span class="num">7</span>Update &amp; perawatan sistem</h2>
+<p>Arch adalah <i>rolling release</i>: pembaruan datang terus-menerus, tidak ada “versi besar” tiap tahun. Cukup update
+secara rutin (mingguan sudah bagus).</p>
+<pre><code><span class="c"># satu perintah untuk semuanya: pacman + Flatpak + AUR (kalau yay terpasang)</span>
+ambaos-update
+
+<span class="c"># atau manual</span>
+sudo pacman -Syu          <span class="c"># paket sistem</span>
+flatpak update            <span class="c"># aplikasi Flatpak</span>
+yay -Syu                  <span class="c"># paket AUR (tanpa sudo)</span></code></pre>
+
+<div class="warn"><b>Jangan</b> menjalankan <code>pacman -Sy paket</code> (sinkron sebagian) — selalu <code>-Syu</code>. Update sebagian
+adalah penyebab nomor satu sistem Arch rusak.</div>
+
+<h4>Perawatan berkala</h4>
+<table>
+  <thead><tr><th>Tugas</th><th>Perintah</th><th>Frekuensi</th></tr></thead>
+  <tbody>
+    <tr><td>Bersihkan cache paket lama</td><td><code>sudo paccache -rk2</code> (alias: <code>clean</code>)</td><td>Bulanan</td></tr>
+    <tr><td>Hapus paket yatim</td><td><code>sudo pacman -Rns $(pacman -Qdtq)</code></td><td>Bulanan</td></tr>
+    <tr><td>Perbarui mirror tercepat</td><td><code>sudo systemctl start reflector.service</code></td><td>Otomatis (timer mingguan)</td></tr>
+    <tr><td>Index pencarian file</td><td><code>sudo updatedb</code> (lalu <code>locate namafile</code>)</td><td>Otomatis (timer harian)</td></tr>
+    <tr><td>Cek masalah umum</td><td><code>ambaos-doctor</code></td><td>Saat ada masalah</td></tr>
+  </tbody>
+</table>
+
+<h4>Kalau update terbaru bermasalah</h4>
+<p>AmbaOS memasang dua kernel: <code>linux</code> (terbaru) dan <code>linux-lts</code> (jangka panjang). Di menu GRUB pilih
+<b>AmbaOS (linux-lts)</b> untuk boot dengan kernel lama. Untuk mengembalikan paket tertentu ke versi sebelumnya, cache
+paket disimpan oleh <code>paccache</code> (2 versi terakhir):</p>
+<pre><code>ls /var/cache/pacman/pkg/ | grep nama-paket     <span class="c"># cari versi lama</span>
+sudo pacman -U /var/cache/pacman/pkg/nama-paket-1.2-1-x86_64.pkg.tar.zst</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="aplikasi"><span class="num">8</span>Memasang aplikasi</h2>
+<p>Ada empat “toko” di AmbaOS, dari yang paling resmi ke yang paling fleksibel:</p>
+<table>
+  <thead><tr><th>Sumber</th><th>Cara</th><th>Cocok untuk</th></tr></thead>
+  <tbody>
+    <tr><td><b>pacman</b> (repo resmi)</td><td><code>sudo pacman -S nama</code></td><td>Paket resmi Arch — paling aman &amp; tercepat</td></tr>
+    <tr><td><b>Flathub</b> (Flatpak)</td><td><code>flatpak install flathub com.discordapp.Discord</code> atau lewat aplikasi <b>Software</b></td><td>Aplikasi GUI populer, terisolasi (sandbox), update otomatis</td></tr>
+    <tr><td><b>AUR</b> (via <code>yay</code>)</td><td><code>yay -S google-chrome</code></td><td>Paket yang tidak ada di repo resmi (Chrome, VS Code resmi, Spotify, dll.)</td></tr>
+    <tr><td><b>ambaos-extras</b></td><td><code>ambaos-extras</code> (atau dari <b>Selamat Datang</b>)</td><td>Pilih beberapa aplikasi sekaligus dengan kotak centang</td></tr>
+  </tbody>
+</table>
+
+<h3>Perintah pacman yang wajib hafal</h3>
+<pre><code>sudo pacman -Syu            <span class="c"># update seluruh sistem</span>
+sudo pacman -S nama         <span class="c"># pasang paket</span>
+sudo pacman -Rns nama       <span class="c"># hapus paket + dependensi + konfigurasi</span>
+pacman -Ss kata             <span class="c"># cari paket di repo</span>
+pacman -Si nama             <span class="c"># info paket</span>
+pacman -Q | wc -l           <span class="c"># jumlah paket terpasang</span>
+pacman -Ql nama             <span class="c"># daftar file milik paket</span>
+pacman -Qo /path/file       <span class="c"># file ini milik paket apa?</span>
+sudo pacman -S --needed ... <span class="c"># lewati yang sudah terpasang</span></code></pre>
+
+<h3>Flathub &amp; GNOME Software</h3>
+<p>Repo Flathub sudah ditambahkan otomatis. Buka aplikasi <b>Software</b> → tab <i>Explorer</i> → cari aplikasi → <b>Install</b>.
+Semua aplikasi dari Flathub berjalan di sandbox (tidak bisa membaca seluruh isi home tanpa izin) dan di-update oleh
+<code>ambaos-update</code>.</p>
+
+<h3>AUR helper: yay</h3>
+<pre><code>ambaos-postinstall --yay      <span class="c"># pasang yay sekali saja</span>
+yay -S google-chrome          <span class="c"># pasang paket AUR</span>
+yay -Ss kata                  <span class="c"># cari di AUR</span>
+yay -Syu                      <span class="c"># update repo + AUR (tanpa sudo!)</span></code></pre>
+<div class="note"><b>Ingat:</b> paket AUR dibuat oleh komunitas dan tidak ditinjau tim Arch. Sebelum memasang, lihat
+<a href="https://aur.archlinux.org">aur.archlinux.org</a> untuk melihat jumlah vote dan komentar. Jangan pernah menjalankan
+<code>yay</code> atau <code>makepkg</code> dengan <code>sudo</code>.</div>
+
+<!-- ============================================================ -->
+<h2 id="ngoding"><span class="num">9</span>Siap ngoding</h2>
+<p>Semua yang biasa dibutuhkan sudah terpasang. Bagian ini menjelaskan cara memulainya.</p>
+
+<h3>9.1 Git &amp; GitHub</h3>
+<pre><code><span class="c"># setel identitas sekali saja</span>
+git config --global user.name  "Nama Anda"
+git config --global user.email "email@contoh.com"
+
+<span class="c"># repo baru di ~/Projects</span>
+mkdir -p ~/Projects && cd ~/Projects
+git init proyek-pertama && cd proyek-pertama
+echo "# Proyek pertama" &gt; README.md
+git add . && git commit -m "commit pertama"
+
+<span class="c"># login GitHub (sekali, lewat browser)</span>
+gh auth login</code></pre>
+<p>Sudah disetel untuk Anda: <code>init.defaultBranch=main</code>, <code>pull.rebase=false</code>, <code>push.autoSetupRemote=true</code>,
+editor <code>nano</code>, dan <code>color.ui=auto</code>.</p>
+
+<h3>9.2 Python</h3>
+<pre><code>python3 --version
+uv --version                     <span class="c"># manajer paket &amp; versi Python super cepat</span>
+
+<span class="c"># proyek baru dengan uv (disarankan)</span>
+uv init proyek-py && cd proyek-py
+uv add requests                  <span class="c"># tambah dependensi ke pyproject.toml</span>
+uv run python main.py
+
+<span class="c"># atau cara klasik (venv)</span>
+python3 -m venv .venv
+source .venv/bin/activate        <span class="c"># alias: act</span>
+pip install requests
+deactivate</code></pre>
+
+<h3>9.3 Node.js</h3>
+<pre><code>node --version &amp;&amp; npm --version &amp;&amp; pnpm --version
+pnpm create vite@latest aplikasi-saya -- --template react
+cd aplikasi-saya &amp;&amp; pnpm install &amp;&amp; pnpm dev</code></pre>
+
+<h3>9.4 Go, Rust, PHP, Java</h3>
+<pre><code><span class="c"># Go</span>
+go version
+go mod init contoh/app &amp;&amp; go run .
+
+<span class="c"># Rust (cargo sudah termasuk)</span>
+cargo --version
+cargo new proyek-rs &amp;&amp; cd proyek-rs &amp;&amp; cargo run
+
+<span class="c"># PHP + Composer</span>
+php --version &amp;&amp; composer --version
+composer create-project laravel/laravel contoh-laravel
+
+<span class="c"># Java (JDK 21)</span>
+java --version &amp;&amp; javac --version</code></pre>
+
+<h3>9.5 Docker</h3>
+<pre><code>docker --version
+docker compose version
+<span class="c"># pengguna Anda sudah otomatis masuk grup docker; kalau belum:</span>
+sudo usermod -aG docker $USER &amp;&amp; newgrp docker
+
+docker run --rm hello-world
+docker run -d -p 8080:80 nginx      <span class="c"># buka http://localhost:8080</span></code></pre>
+
+<h3>9.6 VS Code (Code OSS)</h3>
+<pre><code>code .                <span class="c"># buka folder saat ini</span>
+code --version
+<span class="c"># ekstensi dari terminal:</span>
+code --install-extension ms-python.python</code></pre>
+<div class="note"><b>Code OSS vs VS Code resmi:</b> paket <code>code</code> di repo Arch adalah <i>Code - OSS</i> (tanpa logo &amp;
+marketplace Microsoft). Kalau butuh Marketplace resmi, pasang <code>visual-studio-code-bin</code> lewat <b>ambaos-extras</b>
+atau <code>yay -S visual-studio-code-bin</code>.</div>
+
+<h3>9.7 Terminal yang nyaman</h3>
+<table>
+  <thead><tr><th>Alat</th><th>Ganti untuk</th><th>Contoh</th></tr></thead>
+  <tbody>
+    <tr><td><code>eza</code></td><td><code>ls</code></td><td><code>ll</code>, <code>la</code>, <code>lt</code> (tree 2 level)</td></tr>
+    <tr><td><code>bat</code></td><td><code>cat</code></td><td><code>bat README.md</code> (syntax highlight)</td></tr>
+    <tr><td><code>ripgrep</code></td><td><code>grep -r</code></td><td><code>rg "TODO" ~/Projects</code></td></tr>
+    <tr><td><code>fd</code></td><td><code>find</code></td><td><code>fd "\.py$" ~/Projects</code></td></tr>
+    <tr><td><code>fzf</code></td><td>pencarian interaktif</td><td><code>history | fzf</code>, <span class="kbd">Ctrl</span>+<span class="kbd">R</span> di bash</td></tr>
+    <tr><td><code>btop</code></td><td><code>top</code></td><td><code>btop</code> (monitor CPU/RAM/disk/jaringan)</td></tr>
+    <tr><td><code>jq</code> / <code>yq</code></td><td>olah JSON / YAML</td><td><code>curl -s api | jq .</code></td></tr>
+    <tr><td><code>tmux</code></td><td>terminal multiplexer</td><td><code>t</code> (alias) → <span class="kbd">Ctrl</span>+<span class="kbd">B</span> lalu <span class="kbd">C</span> untuk tab baru</td></tr>
+    <tr><td><code>kitty</code></td><td>terminal GPU</td><td>jalankan <code>kitty</code> dari menu aplikasi</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="terminal"><span class="num">10</span>Terminal, prompt, &amp; alias</h2>
+<p>Shell default adalah <b>bash</b> dengan prompt berwarna yang menampilkan nama folder dan <b>branch git</b>:</p>
+<pre><code>budi@laptop:~/Projects/web (main) $</code></pre>
+<p>Alias sudah didefinisikan di <code>~/.bash_aliases</code>. Ketik <code>alias</code> untuk melihat semuanya; yang paling sering dipakai:</p>
+<table>
+  <thead><tr><th>Alias</th><th>Artinya</th></tr></thead>
+  <tbody>
+    <tr><td><code>update</code></td><td><code>ambaos-update</code> (update pacman + Flatpak + AUR)</td></tr>
+    <tr><td><code>install</code>, <code>search</code>, <code>remove</code></td><td><code>sudo pacman -S</code>, <code>pacman -Ss</code>, <code>sudo pacman -Rns</code></td></tr>
+    <tr><td><code>clean</code></td><td>bersihkan cache paket lama</td></tr>
+    <tr><td><code>info</code>, <code>doctor</code>, <code>welcome</code></td><td>perintah bantuan AmbaOS</td></tr>
+    <tr><td><code>gs</code>, <code>ga</code>, <code>gc "pesan"</code>, <code>gp</code>, <code>gl</code>, <code>gd</code></td><td>singkatan git status/add/commit/push/log/diff</td></tr>
+    <tr><td><code>..</code>, <code>...</code></td><td>naik satu / dua folder</td></tr>
+    <tr><td><code>serve</code></td><td>server HTTP di folder ini (<code>http://localhost:8000</code>)</td></tr>
+    <tr><td><code>myip</code>, <code>ports</code>, <code>ping</code></td><td>IP publik, port terbuka, ping 4×</td></tr>
+    <tr><td><code>venv</code>, <code>act</code></td><td>buat / aktifkan virtualenv Python</td></tr>
+    <tr><td><code>t</code></td><td>tmux (attach atau buat sesi “main”)</td></tr>
+  </tbody>
+</table>
+<p>Ingin menambah alias sendiri? Tambahkan di <code>~/.bash_aliases</code>, lalu <code>reload</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="masalah"><span class="num">11</span>Troubleshooting</h2>
+<p>Jalankan <code>ambaos-doctor</code> dulu — banyak masalah umum langsung terdeteksi. Berikut daftar gejala yang paling sering.</p>
+<table>
+  <thead><tr><th>Gejala</th><th>Penyebab umum</th><th>Solusi</th></tr></thead>
+  <tbody>
+    <tr><td>USB tidak terdeteksi / “No bootable device”</td><td>Secure Boot aktif, atau ISO tidak ditulis benar</td><td>Matikan Secure Boot; tulis ulang ISO dengan Rufus mode DD / <code>dd</code>; coba entri <b>mode aman</b></td></tr>
+    <tr><td>Layar hitam setelah menu boot</td><td>Masalah driver GPU (NVIDIA lama, kartu sangat baru)</td><td>Pilih entri <b>mode aman/verbose</b> untuk melihat pesan; tambahkan parameter <code>nomodeset</code> di menu GRUB (tekan <span class="kbd">e</span> saat menu muncul)</td></tr>
+    <tr><td>Installer tidak muncul setelah desktop</td><td>Autostart gagal</td><td>Jalankan <code>sudo -E calamares</code> di terminal, atau <code>sudo archinstall</code> sebagai cadangan</td></tr>
+    <tr><td>Wi-Fi tidak terdeteksi</td><td>Firmware tidak lengkap atau Wi-Fi dimatikan</td><td>Cek <code>rfkill list</code>; sambungkan kabel LAN/USB tethering lalu <code>ambaos-update</code></td></tr>
+    <tr><td>Tidak ada suara</td><td>Profil audio salah / kartu belum dipilih</td><td>Buka <code>pavucontrol</code> → tab Configuration → pilih profil; cek <code>wpctl status</code></td></tr>
+    <tr><td>Bluetooth tidak menemukan perangkat</td><td>Layanan mati</td><td><code>sudo systemctl enable --now bluetooth</code></td></tr>
+    <tr><td>Printer tidak muncul</td><td>CUPS mati / belum tambah printer</td><td><code>sudo systemctl enable --now cups</code>; buka Settings → Printers → Add</td></tr>
+    <tr><td>GRUB tidak muncul (langsung ke Windows)</td><td>Urutan boot firmware</td><td>Masuk BIOS → Boot Order → pilih <b>AmbaOS</b>; atau <code>sudo efibootmgr -o ...</code></td></tr>
+    <tr><td>Windows hilang dari GRUB</td><td><code>os-prober</code> belum jalan</td><td><code>sudo grub-mkconfig -o /boot/grub/grub.cfg</code></td></tr>
+    <tr><td><code>error: failed to commit transaction (conflicting files)</code></td><td>File bentrok antar paket</td><td>Baca nama file di pesan; kalau aman ditimpa: <code>sudo pacman -Syu --overwrite '/path/file'</code></td></tr>
+    <tr><td><code>database is locked</code></td><td>Ada pacman lain yang berjalan / crash</td><td>Tunggu; kalau tidak ada: <code>sudo rm /var/lib/pacman/db.lck</code></td></tr>
+    <tr><td>Kunci GPG kedaluwarsa (<code>invalid or corrupted package</code>)</td><td>Keyring tua</td><td><code>sudo pacman -Sy archlinux-keyring &amp;&amp; sudo pacman -Su</code></td></tr>
+    <tr><td>Lupa password pengguna</td><td>—</td><td>Boot entri GRUB → tekan <span class="kbd">e</span> → tambahkan <code>init=/bin/bash</code> di akhir baris <code>linux</code> → <span class="kbd">Ctrl</span>+<span class="kbd">X</span> → <code>mount -o remount,rw /</code> → <code>passwd nama</code> → <code>reboot -f</code></td></tr>
+    <tr><td>Sistem tidak mau boot setelah update</td><td>Kernel/driver baru bermasalah</td><td>Pilih <b>AmbaOS (linux-lts)</b> di GRUB, lalu downgrade paket bermasalah (lihat bagian 7)</td></tr>
+    <tr><td>Ruang disk penuh</td><td>Cache paket, log, Flatpak</td><td><code>sudo paccache -rk1</code>, <code>sudo journalctl --vacuum-size=200M</code>, <code>flatpak uninstall --unused</code></td></tr>
+  </tbody>
+</table>
+<div class="tip"><b>Minta bantuan?</b> Sertakan keluaran <code>ambaos-info</code> dan <code>ambaos-doctor</code>, plus log instalasi di
+<code>~/installation.log</code> atau <code>/var/log/Calamares.log</code>.</div>
+
+<!-- ============================================================ -->
+<h2 id="kustom"><span class="num">12</span>Kustomisasi proyek (untuk yang ingin mengubah AmbaOS)</h2>
+<div class="tree">ambaos/
+├── iso/                         ← profil archiso (sumber utama ISO)
+│   ├── profiledef.sh            ← nama, label, kompresi, boot mode
+│   ├── packages.x86_64          ← daftar paket
+│   ├── pacman.conf              ← repo core/extra + repo lokal build
+│   ├── efiboot/ grub/ syslinux/ ← menu boot UEFI &amp; BIOS
+│   └── airootfs/                ← isi sistem live = isi sistem terpasang
+│       ├── etc/                 ← locale, gdm, dconf, skel, calamares, sysctl, zram
+│       ├── usr/local/bin/       ← ambaos-welcome, -extras, -update, -info, -doctor, -postinstall
+│       ├── usr/share/ambaos/    ← panduan ini + .desktop khusus live
+│       └── root/customize_airootfs.sh
+├── repo/                        ← paket lokal (calamares dari AUR)
+├── scripts/                     ← build-iso-docker.sh, build-iso.sh, run-qemu.sh, check-packages.sh
+├── docs/panduan.html            ← dokumen ini
+└── out/                         ← hasil build</div>
+
+<h4>Mengganti nama distro</h4>
+<pre><code><span class="c"># iso/profiledef.sh</span>
+iso_name="namaanda"
+iso_label="NAMAANDA_$(date +%Y%m)"
+iso_publisher="Nama Anda"
+<span class="c"># lalu build ulang: ./scripts/build-iso-docker.sh</span></code></pre>
+
+<h4>Menambah paket</h4>
+<ol>
+  <li>Tambahkan nama paket (satu per baris) ke <code>iso/packages.x86_64</code>.</li>
+  <li>Jalankan <code>./scripts/check-packages.sh</code> untuk memastikan namanya ada di repo resmi.</li>
+  <li>Build ulang. Paket akan ada di live <b>dan</b> di sistem terpasang (karena sistem terpasang = salinan airootfs).</li>
+</ol>
+
+<h4>Mengubah tampilan GNOME bawaan</h4>
+<p>Edit <code>iso/airootfs/etc/dconf/db/local.d/00-ambaos</code> (key dconf GNOME), lalu build ulang. Untuk mengubah
+pengaturan di sistem yang sudah terpasang: buka <b>Settings</b>/<b>Tweaks</b>, atau <code>dconf write /org/gnome/...</code>.</p>
+
+<h4>Mengganti desktop (mis. ke KDE/XFCE)</h4>
+<p>Ganti grup <code>gnome</code> + ekstensi di <code>packages.x86_64</code> dengan <code>plasma-meta</code> atau <code>xfce4</code>, sesuaikan
+<code>etc/gdm</code> → <code>sddm</code>/<code>lightdm</code> (dan <code>modules/displaymanager.conf</code>), lalu hapus <code>etc/dconf</code>.
+Semua modul Calamares lain tetap jalan.</p>
+
+<h4>Mengubah branding installer</h4>
+<p>Ganti gambar di <code>iso/airootfs/etc/calamares/branding/ambaos/</code> (<code>logo.png</code> 512×512, <code>welcome.png</code> 900×420)
+dan teks di <code>branding.desc</code>.</p>
+
+<h4>Menjalankan skrip build di sistem yang sudah terpasang</h4>
+<pre><code>sudo ambaos-postinstall          <span class="c"># terapkan ulang konfigurasi (layanan, firewall, docker)</span>
+sudo ambaos-postinstall --yay    <span class="c"># + pasang AUR helper yay</span></code></pre>
+
+<!-- ============================================================ -->
+<h2 id="keamanan"><span class="num">13</span>Keamanan &amp; privasi</h2>
+<ul>
+  <li><b>Firewall aktif</b> (<code>ufw</code>): tolak koneksi masuk, izinkan keluar. Atur lewat aplikasi <b>Firewall Configuration</b>.</li>
+  <li><b>Tanpa password root</b>: semua aksi admin lewat <code>sudo</code> dengan password Anda; pengguna ada di grup <code>wheel</code>.</li>
+  <li><b>Update rutin</b> adalah pertahanan utama — jalankan <code>ambaos-update</code> minimal seminggu sekali.</li>
+  <li><b>Flatpak = sandbox</b>: aplikasi Flathub tidak bebas membaca file Anda. Kelola izinnya lewat aplikasi <b>Flatseal</b> (Flathub).</li>
+  <li><b>Paket AUR tidak diaudit</b>: hanya pasang dari maintainer yang tepercaya.</li>
+  <li><b>Backup</b>: aplikasi <b>Backups</b> (Deja Dup) sudah terpasang — atur backup otomatis ke disk eksternal/Google Drive.</li>
+  <li><b>Disk terenkripsi</b>: bisa dipilih di halaman partisi (LUKS) lewat partisi manual; berguna untuk laptop yang dibawa bepergian.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="faq"><span class="num">14</span>FAQ</h2>
+<h4>Apakah AmbaOS “distro baru”?</h4>
+<p>Bukan. Ini Arch Linux dengan konfigurasi &amp; paket terpilih. Tidak ada repo terpisah, jadi tidak ada “versi AmbaOS 2.0”
+yang tertinggal — Anda selalu mengikuti Arch.</p>
+<h4>Apakah harus paham terminal?</h4>
+<p>Tidak untuk pemakaian harian: update dan pemasangan aplikasi bisa dari GUI (<b>Selamat Datang</b>, <b>Software</b>).
+Tapi untuk ngoding, terminal cepat menjadi keharusan — dan bagian 9–10 di panduan ini sudah menyiapkan semuanya.</p>
+<h4>Kenapa installer-nya Calamares, bukan <code>archinstall</code>?</h4>
+<p>Calamares memberi pengalaman grafis yang ramah pemula (seperti Ubuntu/Fedora). <code>archinstall</code> tetap disertakan
+sebagai cadangan bila Calamares bermasalah di perangkat tertentu.</p>
+<h4>Kenapa tidak ada partisi swap?</h4>
+<p>AmbaOS memakai <code>zram</code>: swap terkompresi di RAM yang jauh lebih cepat dan tidak memakan disk. Konsekuensinya
+hibernasi tidak didukung.</p>
+<h4>Bisa untuk laptop RAM 2 GB?</h4>
+<p>Bisa boot, tapi GNOME + browser akan terasa berat. Untuk RAM 2–4 GB, pilih desktop yang lebih ringan saat membangun
+(mis. XFCE) atau pakai <code>archinstall</code> dengan profil desktop ringan.</p>
+<h4>Bagaimana dengan NVIDIA?</h4>
+<p>Driver open-source <code>nouveau</code> langsung jalan untuk layar dasar. Untuk performa penuh (game/CUDA), pasang
+<code>nvidia-open-dkms</code> + <code>nvidia-utils</code> lewat pacman dan ikuti halaman Arch Wiki “NVIDIA”.</p>
+<h4>Bagaimana cara mengembalikan pengaturan GNOME ke bawaan AmbaOS?</h4>
+<pre><code>dconf reset -f /org/gnome/</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="kredit"><span class="num">15</span>Kredit &amp; lisensi</h2>
+<p>AmbaOS berdiri di atas karya orang lain: <b>Arch Linux</b> (paket &amp; <code>archiso</code>), <b>GNOME</b>, <b>Calamares</b>
+(installer), <b>systemd-boot</b> &amp; <b>GRUB</b>, serta seluruh pengembang paket yang dipakai. Skrip, konfigurasi, dan
+dokumentasi AmbaOS dilisensikan <b>GPL-3.0</b>.</p>
+<p>Dokumentasi resmi yang berguna: <a href="https://wiki.archlinux.org/">Arch Wiki</a> ·
+<a href="https://wiki.archlinux.org/title/Installation_guide">Installation guide</a> ·
+<a href="https://wiki.archlinux.org/title/General_recommendations">General recommendations</a> ·
+<a href="https://aur.archlinux.org/">AUR</a> · <a href="https://flathub.org/">Flathub</a>.</p>
+
+<footer>
+  AmbaOS 1.0 — dokumen ini juga tersedia offline di <code>/usr/share/ambaos/panduan.html</code> pada sistem yang terpasang.
+  Terakhir diperbarui: Desember 2026.
+</footer>
+</main>
+</div>
+</body>
+</html>

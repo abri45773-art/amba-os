@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-info - ringkasan informasi sistem (teks polos, cocok untuk
+#  ditampilkan di dialog atau di-copy-paste saat minta bantuan).
+# =====================================================================
+set -uo pipefail
+
+line() { printf '%-18s: %s\n' "$1" "$2"; }
+
+DISTRO="$(grep -s '^PRETTY_NAME=' /etc/os-release | cut -d= -f2- | tr -d '"')"
+KERNEL="$(uname -r)"
+ARCH="$(uname -m)"
+CPU="$(awk -F': ' '/model name/{print $2; exit}' /proc/cpuinfo)"
+CORES="$(nproc)"
+MEM_TOTAL="$(awk '/MemTotal/{printf "%.1f GiB", $2/1024/1024}' /proc/meminfo)"
+SWAP_TOTAL="$(awk '/SwapTotal/{printf "%.1f GiB", $2/1024/1024}' /proc/meminfo)"
+DISK="$(df -h / | awk 'NR==2{print $2" total, "$4" bebas ("$5" terpakai)"}')"
+UP="$(uptime -p 2>/dev/null | sed 's/^up //')"
+SESSION="${XDG_SESSION_TYPE:-tty}"
+DESKTOP="${XDG_CURRENT_DESKTOP:-tidak ada (tty)}"
+FW="$( [ -d /sys/firmware/efi ] && echo "UEFI" || echo "BIOS/Legacy" )"
+GPU="$(lspci 2>/dev/null | awk -F': ' '/VGA|3D controller|Display controller/{print $2; exit}')"
+IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
+PKGS="$(pacman -Q 2>/dev/null | wc -l)"
+FLATPAKS="$(flatpak list 2>/dev/null | wc -l)"
+
+echo "=============== AmbaOS - Informasi Sistem ==============="
+line "Distro"        "${DISTRO:-AmbaOS}"
+line "Kernel"        "$KERNEL ($ARCH)"
+line "Firmware"      "$FW"
+line "CPU"           "$CPU ($CORES thread)"
+line "RAM"           "$MEM_TOTAL (swap: $SWAP_TOTAL)"
+line "Disk /"        "$DISK"
+line "GPU"           "${GPU:-tidak terdeteksi}"
+line "Desktop"       "$DESKTOP ($SESSION)"
+line "IP lokal"      "${IP:-tidak ada koneksi}"
+line "Uptime"        "${UP:-?}"
+line "Paket pacman"  "$PKGS"
+line "Paket Flatpak" "$FLATPAKS"
+echo "========================================================="

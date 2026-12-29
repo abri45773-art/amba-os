@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Selamat Datang di AmbaOS
+Comment=Panduan awal, update, dan aplikasi tambahan
+Exec=/usr/local/bin/ambaos-welcome --autostart
+Icon=ambaos-logo
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

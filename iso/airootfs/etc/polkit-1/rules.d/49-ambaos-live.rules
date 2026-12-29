@@ -1,0 +1,8 @@
+/* AmbaOS: izinkan liveuser menjalankan perintah admin lewat pkexec
+ * tanpa dialog password (hanya berlaku di ISO live; dihapus installer). */
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.policykit.exec" &&
+        subject.user == "liveuser") {
+        return polkit.Result.YES;
+    }
+});

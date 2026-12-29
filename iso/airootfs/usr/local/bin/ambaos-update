@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-update - perbarui seluruh sistem dalam satu perintah
+#  Paket resmi Arch (pacman) + aplikasi Flatpak + paket AUR (kalau yay ada)
+# =====================================================================
+set -uo pipefail
+
+ASSUME_YES=0
+[[ "${1:-}" == "--yes" ]] && ASSUME_YES=1
+
+if [[ $EUID -ne 0 ]]; then
+    exec sudo -E bash "$0" "$@"
+fi
+
+say() { printf '\n\033[1;33m==>\033[0m %s\n' "$*"; }
+
+say "Memperbarui paket sistem (pacman)..."
+if [[ $ASSUME_YES -eq 1 ]]; then
+    pacman -Syu --noconfirm || { echo "GAGAL: pacman -Syu"; exit 1; }
+else
+    pacman -Syu || { echo "GAGAL: pacman -Syu"; exit 1; }
+fi
+
+if command -v flatpak >/dev/null 2>&1; then
+    say "Memperbarui aplikasi Flatpak..."
+    flatpak update -y --noninteractive || echo "(Flatpak dilewati)"
+fi
+
+if command -v yay >/dev/null 2>&1; then
+    say "Memperbarui paket AUR (yay)..."
+    REAL_USER="${SUDO_USER:-}"
+    if [[ -z "$REAL_USER" || "$REAL_USER" == "root" ]]; then
+        REAL_USER="$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd)"
+    fi
+    if [[ -n "$REAL_USER" ]]; then
+        runuser -u "$REAL_USER" -- yay -Syu --noconfirm || echo "(AUR dilewati)"
+    fi
+fi
+
+say "Selesai! Sistem sudah diperbarui."

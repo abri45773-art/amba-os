@@ -1,0 +1,3 @@
+# Dibangkitkan saat build oleh customize_airootfs.sh (locale-gen)
+en_US.UTF-8 UTF-8
+id_ID.UTF-8 UTF-8

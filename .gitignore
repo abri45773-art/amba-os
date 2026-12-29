@@ -1,0 +1,15 @@
+# Hasil build (ISO 4+ GB, tidak untuk Git; GitHub menolak berkas > 100 MB)
+out/
+*.iso
+
+# Paket AUR hasil build lokal (dibangun otomatis oleh scripts/build-iso*.sh)
+*.pkg.tar.zst
+*.pkg.tar.xz
+
+# Sisa build / sementara
+work/
+tmp/
+*.log
+*.pyc
+__pycache__/
+.DS_Store

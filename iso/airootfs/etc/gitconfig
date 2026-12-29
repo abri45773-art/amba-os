@@ -1,0 +1,21 @@
+# Default git untuk semua pengguna.
+# Lengkapi nama & email Anda sekali saja:
+#   git config --global user.name  "Nama Anda"
+#   git config --global user.email "email@contoh.com"
+[init]
+	defaultBranch = main
+[core]
+	editor = nano
+	pager = less -FRX
+[color]
+	ui = auto
+[pull]
+	rebase = false
+[push]
+	autoSetupRemote = true
+[help]
+	autocorrect = prompt
+[merge]
+	conflictstyle = diff3
+[diff]
+	colorMoved = default

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Selamat Datang di AmbaOS
+Name[en]=Welcome to AmbaOS
+Comment=Panduan awal, update, dan aplikasi tambahan
+Comment[en]=First steps, updates and extra apps
+Exec=/usr/local/bin/ambaos-welcome
+Icon=ambaos-logo
+Terminal=false
+Categories=Utility;System;
+Keywords=ambaos;welcome;panduan;update;
