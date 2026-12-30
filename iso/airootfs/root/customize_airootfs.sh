@@ -15,7 +15,10 @@ echo "==> [AmbaOS] customize_airootfs: mulai"
 # lalu disalin ke tempatnya sekarang (setelah pacstrap selesai).
 if [[ -d /usr/share/ambaos/overlay ]]; then
     cp -a /usr/share/ambaos/overlay/. /
-    printf 'IMAGE_ID=ambaos\nIMAGE_VERSION=1.0\n' >> /usr/lib/os-release
+    # Versi dibaca dari satu sumber: /usr/share/ambaos/VERSION
+    # (scripts/check-security.sh memastikan semua string versi lain cocok).
+    IMAGE_VERSION="$(cat /usr/share/ambaos/VERSION 2>/dev/null || echo 2.0)"
+    printf 'IMAGE_ID=ambaos\nIMAGE_VERSION=%s\n' "$IMAGE_VERSION" >> /usr/lib/os-release
     rm -rf /usr/share/ambaos/overlay
 fi
 
@@ -26,10 +29,21 @@ locale-gen || echo "PERINGATAN: locale-gen gagal (locale akan jatuh ke C/en_US)"
 pacman-key --init || true
 pacman-key --populate archlinux || true
 
+# Akun root dikunci: tidak ada login password root sama sekali.
+# Semua aksi admin lewat sudo sebagai pengguna biasa (grup wheel).
+# Calamares juga diatur setRootPassword:false, ini lapis kedua yang
+# berlaku juga untuk jalur archinstall/manual.
+usermod -L root || true
+
 # --- 3. Hapus repo build lokal dari pacman.conf ------------------------
 # (paket calamares sudah terpasang; repo file:///ambaos-repo tidak ada
 #  di sistem live/terpasang sehingga harus dibuang)
 sed -i '/# >>> ambaos-local/,/# <<< ambaos-local/d' /etc/pacman.conf
+
+# Sistem terpasang/live TIDAK boleh mewarisi kelonggaran build:
+# tanda tangan paket DAN database repo wajib valid.
+sed -i 's/^SigLevel.*/SigLevel = Required DatabaseRequired/' /etc/pacman.conf
+sed -i 's/^LocalFileSigLevel.*/LocalFileSigLevel = Required/' /etc/pacman.conf
 
 # --- 4. Pengguna live ---------------------------------------------------
 if ! id liveuser >/dev/null 2>&1; then
@@ -56,9 +70,13 @@ dconf update
 # --- 7. Layanan yang aktif ----------------------------------------------
 for unit in NetworkManager.service gdm.service bluetooth.service cups.service \
             fstrim.timer systemd-timesyncd.service power-profiles-daemon.service \
-            fwupd-refresh.timer; do
+            fwupd-refresh.timer ufw.service; do
     systemctl enable "$unit" 2>/dev/null || echo "   (lewati $unit)"
 done
+
+# Firewall aktif juga di sesi live (liveuser punya sudo tanpa password,
+# jadi live tidak boleh terbuka penuh ke jaringan).
+sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf 2>/dev/null || true
 
 # --- 8. Initramfs: hanya preset 'default' (tanpa fallback) --------------
 # Fallback image berukuran besar dan tidak perlu untuk ext4.

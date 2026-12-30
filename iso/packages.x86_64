@@ -41,12 +41,14 @@ pacman
 pacman-contrib
 reflector
 sudo
+libpwquality
 polkit
 networkmanager
 wpa_supplicant
 iw
 wireless-regdb
-dhcpcd
+# dhcpcd sengaja tidak dipasang: DHCP ditangani NetworkManager sendiri,
+# dan dua daemon DHCP aktif bersamaan adalah sumber konflik klasik.
 openssh
 bash-completion
 man-db

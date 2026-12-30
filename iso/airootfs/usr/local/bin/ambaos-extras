@@ -58,9 +58,20 @@ SELECTED="$(zenity --list --checklist --title="$APP_TITLE" --width=860 --height=
 [[ -z "$SELECTED" ]] && exit 0
 
 # --- Siapkan progress bar (zenity membaca dari FIFO) --------------------
-LOG="$(mktemp)"
-FIFO="$(mktemp -u)"
+# Semua berkas sementara dibuat di SATU direktori privat (mktemp -d, 0700).
+# Versi lama memakai `mktemp -u` untuk FIFO: nama ditebak dulu baru dibuat,
+# celah race yang bisa disisipi symlink oleh proses lokal lain.
+WORK_TMP="$(mktemp -d)"
+LOG="$WORK_TMP/install.log"
+FIFO="$WORK_TMP/progress.fifo"
 mkfifo "$FIFO"
+ZPID=""
+cleanup() {
+    exec 3>&- 2>/dev/null || true
+    [[ -n "${ZPID:-}" ]] && kill "$ZPID" 2>/dev/null || true
+    rm -rf "$WORK_TMP"
+}
+trap cleanup EXIT
 zenity --progress --pulsate --auto-close --no-cancel --title="$APP_TITLE" \
     --text="Menyiapkan..." --width=480 <"$FIFO" 2>/dev/null &
 ZPID=$!
@@ -89,7 +100,7 @@ while IFS= read -r name; do
     [[ -z "$name" ]] && continue
     src=""; id=""
     for item in "${APPS[@]}"; do
-        IFS='|' read -r n s i d <<<"$item"
+        IFS='|' read -r n s i _ <<<"$item"
         if [[ "$n" == "$name" ]]; then src="$s"; id="$i"; break; fi
     done
     [[ -z "$id" ]] && continue
@@ -111,10 +122,10 @@ while IFS= read -r name; do
     fi
 done <<<"$SELECTED"
 
-# Tutup progress bar
+# Tutup progress bar (pembersihan FIFO/LOG oleh trap EXIT)
 exec 3>&-
 wait "$ZPID" 2>/dev/null
-rm -f "$FIFO"
+ZPID=""
 
 if [[ ${#FAILED[@]} -gt 0 ]]; then
     zenity --text-info --title="$APP_TITLE - sebagian gagal" --width=800 --height=480 \
@@ -124,4 +135,4 @@ else
     zenity --info --title="$APP_TITLE" --width=440 \
         --text="Selesai! $COUNT aplikasi berhasil dipasang.\nCari di menu aplikasi atau lewat Activities." 2>/dev/null
 fi
-rm -f "$LOG"
+# LOG + FIFO dibersihkan trap EXIT

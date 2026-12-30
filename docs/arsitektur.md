@@ -9,14 +9,14 @@ Dokumen ini untuk yang ingin mengubah/men-debug AmbaOS. Untuk panduan pemakaian 
 iso/packages.x86_64  ──pacstrap──►  /work/x86_64/airootfs  (sistem live)
 iso/airootfs/**      ──salin──────►        │
                                            ├─ customize_airootfs.sh  (chroot)
-                                           │    0. overlay → /etc (os-release, hosts, locale.gen, gdm, reflector, skel)
+                                           │    0. overlay → /etc (os-release, hosts, locale.gen, gdm, reflector, skel, pwquality, sshd)
                                            │    1. locale-gen (id_ID + en_US)
-                                           │    2. pacman-key init/populate
-                                           │    3. buang [ambaos-local] dari pacman.conf
+                                           │    2. pacman-key init/populate + kunci akun root
+                                           │    3. buang [ambaos-local]; SigLevel → Required DatabaseRequired
                                            │    4. useradd liveuser + chpasswd + salin skel
                                            │    5. autostart installer untuk liveuser
                                            │    6. dconf update (kompilasi default GNOME)
-                                           │    7. systemctl enable layanan
+                                           │    7. systemctl enable layanan (termasuk ufw + ENABLED=yes)
                                            │    8. preset mkinitcpio → hanya 'default'
                                            └─ mksquashfs (zstd) ─► airootfs.sfs
                                            └─ xorriso ─► out/ambaos-*.iso
@@ -73,15 +73,17 @@ show : finished
 | `initcpiocfg` + `initcpio` | tulis ulang HOOKS standar, lalu `mkinitcpio -P` untuk kedua kernel |
 | `grubcfg` | tulis `/etc/default/grub` (quiet loglevel=3, `GRUB_DISABLE_OS_PROBER=false`, timeout 5) |
 | `bootloader` | `grub-install` UEFI (`--bootloader-id=AmbaOS`, fallback `BOOTX64.EFI`) atau BIOS (`i386-pc`) + `grub-mkconfig` |
-| `services-systemd` | enable NetworkManager, bluetooth, cups, gdm, fstrim.timer, timesyncd, power-profiles-daemon, docker |
-| `finalize` | jalankan `ambaos-postinstall --chroot <user>` (firewall, docker group, folder `~/Projects`, zram, sysctl, dll.), `dconf update` |
+| `services-systemd` | enable NetworkManager, bluetooth, cups, gdm, fstrim.timer, timesyncd, power-profiles-daemon, docker, ufw |
+| `finalize` | jalankan `ambaos-postinstall --chroot <user>` (kunci root, firewall, folder `~/Projects`, zram, sysctl, dll.), `dconf update` |
 | `preservefiles` | simpan log installer ke `/var/log/Calamares.log` dan `~/installation.log` |
 
 Catatan penting:
 
 - **Tidak ada partisi swap** (`userSwapChoices: [none, file]`); swap disediakan `zram-generator`.
 - **Hanya ext4** (`availableFileSystemTypes: [ "ext4" ]`) — paling aman dengan GRUB dan paling mudah dirawat.
-- **Tanpa password root** (`setRootPassword: false`), pengguna di grup `wheel`.
+- **Tanpa password root** (`setRootPassword: false` + `usermod -L root` di customize/postinstall), pengguna di grup `wheel`.
+- **Password minimal 8 karakter**, password lemah ditolak (`allowWeakPasswords: false` + pwquality).
+- **Grup docker tidak ditambahkan otomatis** sejak v2.0 (setara root; lihat CHANGELOG).
 - `liveuser` dikunci (`usermod -L -s nologin`) sebelum `userdel` supaya kalau penghapusan gagal akunnya tetap mati.
 
 ## 5. Isi sistem terpasang = isi airootfs
@@ -97,7 +99,7 @@ Tidak ada paket tambahan yang diunduh saat instalasi (offline). Karena itu paket
 
 | Skrip | Dipanggil oleh | Fungsi |
 |---|---|---|
-| `ambaos-postinstall` | `finalize` (Calamares), manual `sudo ambaos-postinstall` | enable layanan, ufw, zram, sysctl, blacklist pcspkr, docker group, folder kerja, Flathub (di sistem jadi), `--yay` untuk memasang `yay` |
+| `ambaos-postinstall` | `finalize` (Calamares), manual `sudo ambaos-postinstall` | kunci root, enable layanan, ufw (ENABLED=yes), zram, sysctl, blacklist pcspkr, folder kerja, Flathub (di sistem jadi), `--yay` untuk memasang `yay` |
 | `ambaos-installer` | ikon *Pasang AmbaOS* + autostart live | jalankan Calamares sebagai root dengan variabel tampilan diteruskan |
 | `ambaos-askpass` | `sudo -A` (dipanggil yay) | dialog kata sandi zenity untuk pemasangan paket AUR dari GUI |
 | `ambaos-welcome` | autostart login pertama + menu aplikasi | GUI zenity: update, aplikasi tambahan, firewall, info, doctor, panduan |

@@ -9,6 +9,13 @@
 	pager = less -FRX
 [color]
 	ui = auto
+[protocol "ext"]
+	# Transport "ext" menjalankan perintah lokal dari URL - dipakai
+	# dalam serangan via repo jahat (CVE-2022-39253). Matikan total;
+	# https/ssh/git biasa tidak terpengaruh.
+	allow = never
+[fetch]
+	prune = true
 [pull]
 	rebase = false
 [push]

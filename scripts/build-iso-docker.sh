@@ -5,6 +5,10 @@
 #
 #  Pemakaian:  ./scripts/build-iso-docker.sh
 #  Variabel:   OUT_DIR=... WORK_DIR=... ARCH_IMAGE=archlinux:latest
+#              CALAMARES_COMMIT=<sha>  pin commit AUR calamares (opsional)
+#  Keamanan:   untuk build yang dapat direproduksi, pin ARCH_IMAGE ke
+#              digest, mis. ARCH_IMAGE=archlinux@sha256:<digest>.
+#              Tag "latest" bergerak mengikuti rilis Arch terbaru.
 # =====================================================================
 set -euo pipefail
 
@@ -22,13 +26,18 @@ mkdir -p "$REPO_DIR" "$WORK_DIR" "$OUT_DIR"
 
 echo "==> [1/3] Menyiapkan paket calamares (AUR) bila belum ada..."
 if ! ls "$REPO_DIR"/calamares-[0-9]*.pkg.tar.zst >/dev/null 2>&1; then
-    docker run --rm --privileged -v "$REPO_DIR:/out" "$IMAGE" bash -c '
+    docker run --rm --privileged -v "$REPO_DIR:/out" -e CALAMARES_COMMIT="${CALAMARES_COMMIT:-}" "$IMAGE" bash -c '
         set -e
         pacman -Sy --noconfirm base-devel git sudo >/dev/null
         useradd -m builder
         echo "builder ALL=(ALL:ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
-        su builder -c "cd /tmp && git clone -q https://aur.archlinux.org/calamares.git \
-            && cd calamares && makepkg -s --noconfirm --nocheck"
+        chmod 0440 /etc/sudoers.d/builder
+        git clone -q https://aur.archlinux.org/calamares.git /tmp/calamares
+        if [[ -n "${CALAMARES_COMMIT:-}" ]]; then
+            git -C /tmp/calamares checkout -q "$CALAMARES_COMMIT"
+        fi
+        echo "    calamares AUR commit: $(git -C /tmp/calamares rev-parse HEAD)"
+        su builder -c "cd /tmp/calamares && makepkg -s --noconfirm --nocheck"
         cp /tmp/calamares/calamares-[0-9]*.pkg.tar.zst /out/
     '
 fi
@@ -43,11 +52,13 @@ docker run --rm --privileged \
         pacman -Sy --noconfirm archiso >/dev/null
         rm -rf /ambaos-repo && cp -a /repo-src /ambaos-repo
         repo-add /ambaos-repo/ambaos-local.db.tar.gz /ambaos-repo/calamares-[0-9]*.pkg.tar.zst >/dev/null
+        # Baca daftar paket sebagai array (bukan word-splitting string):
+        mapfile -t pkgs < <(grep -vE "^[[:space:]]*(#|$)" /profile/packages.x86_64)
         echo "  -> resolusi dependensi semua paket di packages.x86_64:"
         pacman --config /profile/pacman.conf -Sy >/dev/null
         # -Sp = print URL saja (tidak mengunduh) -> memvalidasi nama paket
         if ! pacman --config /profile/pacman.conf -Sp --print-format "%n" \
-                $(grep -vE "^\s*#|^\s*$" /profile/packages.x86_64) >/tmp/pkglist.txt 2>/tmp/pkgerr.txt; then
+                "${pkgs[@]}" >/tmp/pkglist.txt 2>/tmp/pkgerr.txt; then
             echo "  !! Ada paket yang tidak bisa di-resolve:"; cat /tmp/pkgerr.txt; exit 1
         fi
         echo "  -> $(wc -l </tmp/pkglist.txt) paket siap dipasang."
