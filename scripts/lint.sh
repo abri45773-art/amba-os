@@ -18,6 +18,7 @@ SHELL_FILES=(
     scripts/check-packages.sh
     scripts/check-security.sh
     scripts/lint.sh
+    scripts/make-iso-v2-from-v1.sh
     scripts/run-qemu.sh
     iso/profiledef.sh
     iso/airootfs/root/customize_airootfs.sh
