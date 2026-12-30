@@ -1,0 +1,37 @@
+# CATATAN: berkas ini disiapkan untuk .github/workflows/ci.yml tetapi token
+# integrasi Arena tidak memiliki izin 'workflows' untuk membuat/mengubah
+# berkas di .github/workflows/ via git maupun API. Pemilik repo cukup
+# memindahkannya (git mv docs/github/workflows/ci.yml .github/workflows/ci.yml)
+# lalu push - workflow lint akan langsung aktif pada push/PR berikutnya.
+
+name: CI
+
+# Hanya izin baca untuk token workflow (prinsip least-privilege):
+# job lint tidak perlu menulis apa pun ke repo.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint & check-security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Pasang alat lint
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck python3-yaml
+
+      - name: Jalankan lint (bash -n, shellcheck, YAML, .desktop, check-security)
+        run: ./scripts/lint.sh

@@ -8,6 +8,8 @@ konfigurasi, skrip bantuan, dan branding.
 
 > **Status proyek:** ISO dibangun dengan `archiso` (skrip resmi Arch). Hasil build dan catatan
 > pengujian ada di bagian [Hasil build](#hasil-build).
+> **Versi:** 2.0 (2026-12-30) — hardening keamanan + perbaikan bug;
+> lihat [CHANGELOG.md](CHANGELOG.md) dan `docs/HASIL-UJI.md` bagian v2.0.
 >
 > **Repositori:** <https://github.com/abri45773-art/amba-os> · Lisensi: GPL-3.0
 
@@ -23,7 +25,7 @@ konfigurasi, skrip bantuan, dan branding.
 | Coding | VS Code (Code OSS), Neovim, kitty, tmux, git + gh + lazygit, Python + pip + uv, Node.js + pnpm, Go, Rust, PHP + Composer, JDK 21, Docker + Compose, clang/cmake/ninja, gdb, shellcheck |
 | CLI harian | `eza`, `bat`, `ripgrep`, `fd`, `fzf`, `jq`, `yq`, `btop`, `fastfetch`, `plocate`, `meld` |
 | Kerja kantor | LibreOffice Fresh (+ bahasa Indonesia), Firefox, Thunderbird, VLC, CUPS, Deja Dup (backup), GIMP? (opsional via `ambaos-extras`) |
-| Keamanan | `ufw` (aktif), tanpa password root (pakai `sudo`), Flathub untuk aplikasi sandbox |
+| Keamanan | `ufw` aktif bawaan (tolak koneksi masuk), akun root terkunci, password min. 8 karakter (pwquality), pacman wajib tanda tangan (`DatabaseRequired`), layar kunci otomatis 15 menit, pemeriksaan keamanan di `ambaos-doctor`, Flathub untuk aplikasi sandbox |
 | Bantuan | `ambaos-welcome` (GUI), `ambaos-extras` (pasang aplikasi 1 klik), `ambaos-update`, `ambaos-info`, `ambaos-doctor`, `ambaos-installer`, panduan HTML offline |
 
 ## 2. Isi repositori
@@ -32,7 +34,7 @@ konfigurasi, skrip bantuan, dan branding.
 ambaos/
 ├── iso/                         # profil archiso (sumber utama ISO)
 │   ├── profiledef.sh            # nama, label, opsi kompresi, boot mode
-│   ├── packages.x86_64          # daftar paket (158 paket)
+│   ├── packages.x86_64          # daftar paket (159 paket)
 │   ├── pacman.conf              # repo core/extra + repo lokal build
 │   ├── efiboot/ grub/ syslinux/ # menu boot UEFI & BIOS
 │   └── airootfs/                # isi sistem live = juga isi sistem terpasang
@@ -45,9 +47,12 @@ ambaos/
 │   ├── build-iso-docker.sh      # build ISO dari host apa pun yang punya Docker
 │   ├── build-iso.sh             # build ISO di Arch Linux asli
 │   ├── run-qemu.sh              # uji ISO di QEMU (UEFI/BIOS)
-│   └── check-packages.sh        # validasi nama paket ke repo resmi Arch
+│   ├── check-packages.sh        # validasi nama paket ke repo resmi Arch
+│   ├── lint.sh                  # gerbang CI: bash -n + ShellCheck + YAML + check-security
+│   └── check-security.sh        # cek regresi hardening & konsistensi versi
 ├── docs/panduan.html            # panduan lengkap (juga disalin ke dalam ISO)
-├── Makefile
+├── .github/                     # CI lint, Dependabot, SECURITY.md (pelaporan kerentanan privat)
+├── Makefile                     # termasuk: make lint, make check-security
 └── out/                         # hasil build: ambaos-YYYY.MM.DD-x86_64.iso
 ```
 
@@ -121,7 +126,7 @@ Detail langkah, termasuk dual-boot Windows dan partisi manual, ada di [`docs/pan
 | `ambaos-update` | Update pacman + Flatpak + AUR (kalau `yay` terpasang) dalam satu perintah |
 | `ambaos-extras` | Pasang Chrome, Discord, Spotify, Android Studio, GIMP, OBS, dll. (pacman/Flatpak/AUR) |
 | `ambaos-info` | Ringkasan CPU/RAM/disk/GPU/jaringan (enak untuk minta bantuan) |
-| `ambaos-doctor` | Cek masalah umum: Secure Boot, disk, layanan gagal, lock pacman, swap, audio |
+| `ambaos-doctor` | Cek masalah umum: Secure Boot, disk, layanan gagal, lock pacman, swap, audio, firewall, akun root terkunci, sisa sudo tanpa password, sshd, grup docker, update tertunda |
 | `sudo ambaos-postinstall --yay` | Pasang AUR helper `yay` |
 
 Alias bash yang sering dipakai: `update`, `install`, `search`, `remove`, `clean`, `gs`, `gc`, `gp`, `ll`, `la`, `lt`, `..`, `serve`, `myip`, `venv`, `t` (tmux). Lihat lengkap: `alias`.
@@ -134,7 +139,8 @@ Alias bash yang sering dipakai: `update`, `install`, `search`, `remove`, `clean`
 | **Sesi live dan terpasang sama-sama Wayland** | GNOME 51+ hanya menyediakan sesi Wayland (tidak ada `/usr/share/xsessions`), jadi `WaylandEnable=false` membuat sesi live tidak bisa dibuka. Calamares dijalankan lewat `ambaos-installer` yang meneruskan variabel tampilan ke `sudo` |
 | **Ext4 saja** | Paling stabil, paling mudah dirawat, cocok dengan GRUB tanpa trik subvolume |
 | **Tanpa partisi swap, pakai `zram`** | Swap terkompresi di RAM: cepat, hemat disk, tidak perlu ukuran partisi. Konsekuensi: hibernate tidak didukung |
-| **Tanpa password root** | Seperti Ubuntu: semua lewat `sudo` (pengguna di grup `wheel`) |
+| **Tanpa password root** | Seperti Ubuntu: semua lewat `sudo` (pengguna di grup `wheel`); akun root **dikunci** eksplisit sejak v2.0 (juga di luar Calamares) |
+| **Grup docker tidak otomatis (v2.0)** | Keanggotaan grup docker setara root (bisa mount host ke container); tambahkan manual hanya bila perlu |
 | **Calamares di-build dari AUR** | Paket `calamares` sudah tidak ada di repo resmi Arch; paket di-build sekali dan disimpan di `repo/` |
 | **`linux` + `linux-lts`** | Kalau kernel terbaru bermasalah, `linux-lts` bisa dipilih di menu GRUB |
 | **`archinstall` tetap disertakan** | Installer cadangan kalau Calamares bermasalah di perangkat tertentu |
@@ -145,6 +151,11 @@ Alias bash yang sering dipakai: `update`, `install`, `search`, `remove`, `clean`
 - **Hibernasi**: tidak didukung (tidak ada swap persisten).
 - **Instalasi offline** — tidak butuh internet; aplikasi tambahan butuh internet.
 - **Paket Calamares** berasal dari AUR (bukan repo resmi) dan di-build lokal oleh skrip build.
+- **Sesi live memang longgar** (autologin `liveuser` + sudo/polkit tanpa password) agar installer mudah
+  dipakai. Itu hanya berlaku di ISO live dan dihapus installer dari sistem terpasang
+  (`ambaos-doctor` memeriksanya) — jangan tinggalkan USB live tertancap sembarangan.
+- **Naik dari 1.0**: hardening sistem terpasang tidak berlaku surut sendiri. Jalankan `sudo ambaos-update`
+  lalu `sudo ufw --force enable` dan `sudo usermod -L root`; ganti password yang lebih pendek dari 8 karakter.
 - **Uji otomatis**: boot dan instalasi belum diuji di hardware fisik; lihat bagian *Hasil build* untuk
   apa yang benar-benar sudah diverifikasi di lingkungan build.
 

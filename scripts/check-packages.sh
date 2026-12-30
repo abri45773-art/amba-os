@@ -13,11 +13,21 @@ python3 - "$PKG_FILE" "${LOCAL_PKGS[@]}" <<'PY'
 import json, sys, urllib.parse, urllib.request
 
 pkg_file, *local = sys.argv[1:]
-pkgs = [l.strip() for l in open(pkg_file) if l.strip() and not l.startswith("#")]
+
+# Abaikan komentar & baris kosong SETELAH di-strip: versi lama memeriksa
+# baris mentah, sehingga komentar ber-indent ("  # catatan") ikut terbaca
+# sebagai nama paket dan dilaporkan "tidak ditemukan".
+pkgs = []
+for line in open(pkg_file):
+    stripped = line.strip()
+    if stripped and not stripped.startswith("#"):
+        pkgs.append(stripped.split()[0])
+
 missing, groups, ok = [], [], 0
 
 def get(url):
-    with urllib.request.urlopen(url, timeout=25) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "ambaos-check-packages/2.0"})
+    with urllib.request.urlopen(req, timeout=25) as r:
         return json.load(r)
 
 for p in pkgs:

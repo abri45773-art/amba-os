@@ -32,7 +32,15 @@ secondary-color='#1b1f3b'
 color-shading-type='solid'
 
 [org/gnome/desktop/session]
-idle-delay=uint32 1800
+idle-delay=uint32 900
+
+[org/gnome/desktop/screensaver]
+# Kunci layar otomatis setelah idle (900 dtk di atas). lock-delay 0 =
+# langsung terkunci begitu screensaver aktif, bukan menunggu.
+lock-enabled=true
+idle-activation-enabled=true
+lock-delay=uint32 0
+lock-on-suspend=true
 
 [org/gnome/desktop/calendar]
 show-weekdate=true

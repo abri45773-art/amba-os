@@ -27,6 +27,8 @@ kernel_params_x86_64="systemd.firstboot=0"
 file_permissions=(
   ["/etc/sudoers.d"]="0:0:750"
   ["/etc/sudoers.d/10-liveuser"]="0:0:440"
+  ["/etc/polkit-1/rules.d/49-ambaos-live.rules"]="0:0:644"
+  ["/etc/systemd/journald.conf.d"]="0:0:755"
   ["/root"]="0:0:750"
   ["/root/customize_airootfs.sh"]="0:0:755"
   ["/usr/local/bin/ambaos-welcome"]="0:0:755"

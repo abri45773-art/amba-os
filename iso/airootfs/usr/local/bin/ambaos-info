@@ -2,6 +2,8 @@
 # =====================================================================
 #  ambaos-info - ringkasan informasi sistem (teks polos, cocok untuk
 #  ditampilkan di dialog atau di-copy-paste saat minta bantuan).
+#  Catatan privasi: output ini memuat IP lokal & nama host - pertimbangkan
+#  menyuntingnya sebelum membagikan ke forum/chat publik.
 # =====================================================================
 set -uo pipefail
 
@@ -38,3 +40,4 @@ line "Uptime"        "${UP:-?}"
 line "Paket pacman"  "$PKGS"
 line "Paket Flatpak" "$FLATPAKS"
 echo "========================================================="
+echo "Catatan: sunting IP/hostname sebelum membagikan output ini."

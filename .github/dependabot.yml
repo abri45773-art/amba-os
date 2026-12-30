@@ -1,0 +1,9 @@
+# Dependabot: jaga GitHub Actions tetap mutakhir.
+# (Paket ISO berasal dari repo Arch yang rolling - mengandalkan
+#  pembaruan berkala + CI lint di repo ini, bukan Dependabot.)
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

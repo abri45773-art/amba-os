@@ -2,14 +2,35 @@
 # =====================================================================
 #  ambaos-update - perbarui seluruh sistem dalam satu perintah
 #  Paket resmi Arch (pacman) + aplikasi Flatpak + paket AUR (kalau yay ada)
+#
+#  Pemakaian:  ambaos-update [--yes]
 # =====================================================================
 set -uo pipefail
 
 ASSUME_YES=0
-[[ "${1:-}" == "--yes" ]] && ASSUME_YES=1
+case "${1:-}" in
+    "") ;;
+    --yes) ASSUME_YES=1 ;;
+    -h|--help)
+        echo "ambaos-update [--yes]   --yes = tanpa konfirmasi interaktif"
+        exit 0
+        ;;
+    *)
+        echo "Opsi tidak dikenal: $1 (hanya --yes yang didukung)" >&2
+        exit 2
+        ;;
+esac
+if [[ $# -gt 1 ]]; then
+    echo "Terlalu banyak argumen (hanya --yes yang didukung)" >&2
+    exit 2
+fi
 
 if [[ $EUID -ne 0 ]]; then
-    exec sudo -E bash "$0" "$@"
+    # Jalankan ulang sebagai root lewat path absolut TANPA `sudo -E`:
+    # -E mewariskan seluruh environment pengguna (PATH, LD_PRELOAD,
+    # dst.) ke proses root - permukaan serangan lokal yang tidak perlu.
+    # sudo tetap menyetel SUDO_USER sendiri untuk langkah yay di bawah.
+    exec sudo /usr/local/bin/ambaos-update "${1:-}"
 fi
 
 say() { printf '\n\033[1;33m==>\033[0m %s\n' "$*"; }
@@ -32,7 +53,8 @@ if command -v yay >/dev/null 2>&1; then
     if [[ -z "$REAL_USER" || "$REAL_USER" == "root" ]]; then
         REAL_USER="$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd)"
     fi
-    if [[ -n "$REAL_USER" ]]; then
+    # make makepkg/yay tidak pernah jalan sebagai root.
+    if [[ -n "$REAL_USER" && "$REAL_USER" != "root" ]] && id "$REAL_USER" >/dev/null 2>&1; then
         if [[ -t 0 ]]; then
             runuser -u "$REAL_USER" -- yay -Syu --noconfirm || echo "(AUR dilewati)"
         else

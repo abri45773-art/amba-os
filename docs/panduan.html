@@ -160,7 +160,7 @@
 
 <aside>
   <div class="brand"><div class="mark">A</div><b>AmbaOS</b></div>
-  <p class="sub">Panduan pengguna &amp; pengembang<br>Versi 1.0 · Arch Linux</p>
+  <p class="sub">Panduan pengguna &amp; pengembang<br>Versi 2.0 · Arch Linux</p>
   <nav>
     <a class="lvl1" href="#apa">1. Apa itu AmbaOS?</a>
     <a class="lvl2" href="#fitur">Fitur &amp; isi paket</a>
@@ -208,7 +208,7 @@ yang langsung bisa dipakai.</p>
 branding. Artinya Anda tetap mendapat pembaruan Arch, AUR, dan dokumentasi Arch Wiki yang berlaku.</p>
 
 <div class="grid2">
-  <div class="card"><span class="big">158</span>paket terpilih (≈1.000 dengan dependensi)</div>
+  <div class="card"><span class="big">159</span>paket terpilih (≈1.000 dengan dependensi)</div>
   <div class="card"><span class="big">2</span>kernel: <code>linux</code> + <code>linux-lts</code> cadangan</div>
   <div class="card"><span class="big">0</span>partisi swap — pakai <code>zram</code></div>
   <div class="card"><span class="big">1</span>perintah untuk update: <code>ambaos-update</code></div>
@@ -309,7 +309,7 @@ tergantung kecepatan disk.</p>
   <li><b>Partisi</b> → pilih <b>Erase disk</b> (hapus seluruh disk) untuk pemasangan baru, atau <b>Manual partitioning</b>
   untuk mengatur sendiri. Lihat <a href="#instal-dualboot">dual-boot</a> dan <a href="#instal-partisi">partisi manual</a>.
   Tidak ada pilihan swap — AmbaOS memakai <code>zram</code>.</li>
-  <li><b>Pengguna</b> → isi nama lengkap, nama pengguna (huruf kecil, tanpa spasi), dan password <b>minimal 6 karakter</b>.
+  <li><b>Pengguna</b> → isi nama lengkap, nama pengguna (huruf kecil, tanpa spasi), dan password <b>minimal 8 karakter</b> (installer menolak password lemah).
   Password root tidak diminta: Anda akan memakai <code>sudo</code> seperti di Ubuntu.</li>
   <li><b>Ringkasan</b> → periksa sekali lagi, lalu klik <b>Pasang</b>. Jangan cabut USB atau matikan komputer.</li>
   <li><b>Selesai</b> → centang <b>Restart now</b>, cabut USB, lalu boot ke sistem terpasang. GRUB akan menampilkan
@@ -519,7 +519,8 @@ java --version &amp;&amp; javac --version</code></pre>
 <h3>9.5 Docker</h3>
 <pre><code>docker --version
 docker compose version
-<span class="c"># pengguna Anda sudah otomatis masuk grup docker; kalau belum:</span>
+<span class="c"># sejak v2.0 pengguna TIDAK otomatis masuk grup docker (keanggotaan grup
+# docker setara root); tambahkan manual hanya bila perlu:</span>
 sudo usermod -aG docker $USER &amp;&amp; newgrp docker
 
 docker run --rm hello-world
@@ -650,8 +651,13 @@ sudo ambaos-postinstall --yay    <span class="c"># + pasang AUR helper yay</span
 <!-- ============================================================ -->
 <h2 id="keamanan"><span class="num">13</span>Keamanan &amp; privasi</h2>
 <ul>
-  <li><b>Firewall aktif</b> (<code>ufw</code>): tolak koneksi masuk, izinkan keluar. Atur lewat aplikasi <b>Firewall Configuration</b>.</li>
-  <li><b>Tanpa password root</b>: semua aksi admin lewat <code>sudo</code> dengan password Anda; pengguna ada di grup <code>wheel</code>.</li>
+  <li><b>Firewall aktif secara bawaan</b> (<code>ufw</code>): tolak koneksi masuk, izinkan keluar sejak instalasi (termasuk sesi live). Atur lewat aplikasi <b>Firewall Configuration</b>.</li>
+  <li><b>Tanpa password root</b>: akun root <b>terkunci</b>; semua aksi admin lewat <code>sudo</code> dengan password Anda; pengguna ada di grup <code>wheel</code>.</li>
+  <li><b>Password pengguna minimal 8 karakter</b> dan tidak boleh terlalu lemah (kebijakan <code>pwquality</code>).</li>
+  <li><b>Pacman memverifikasi tanda tangan</b> paket dan database pada setiap transaksi — jangan matikan <code>SigLevel</code>.</li>
+  <li><b>Layar mengunci otomatis</b> setelah 15 menit idle dan saat suspend.</li>
+  <li><b>Cek keamanan berkala</b> dengan <code>ambaos-doctor</code> (firewall, root terkunci, sisa akses live, grup docker, update tertunda).</li>
+  <li><b>Sesi live longgar demi kemudahan</b>: autologin dan sudo tanpa password hanya ada di ISO live dan dihapus installer. Jangan tinggalkan USB live tertancap di mesin yang tidak tepercaya.</li>
   <li><b>Update rutin</b> adalah pertahanan utama — jalankan <code>ambaos-update</code> minimal seminggu sekali.</li>
   <li><b>Flatpak = sandbox</b>: aplikasi Flathub tidak bebas membaca file Anda. Kelola izinnya lewat aplikasi <b>Flatseal</b> (Flathub).</li>
   <li><b>Paket AUR tidak diaudit</b>: hanya pasang dari maintainer yang tepercaya.</li>
@@ -662,8 +668,9 @@ sudo ambaos-postinstall --yay    <span class="c"># + pasang AUR helper yay</span
 <!-- ============================================================ -->
 <h2 id="faq"><span class="num">14</span>FAQ</h2>
 <h4>Apakah AmbaOS “distro baru”?</h4>
-<p>Bukan. Ini Arch Linux dengan konfigurasi &amp; paket terpilih. Tidak ada repo terpisah, jadi tidak ada “versi AmbaOS 2.0”
-yang tertinggal — Anda selalu mengikuti Arch.</p>
+<p>Bukan. Ini Arch Linux dengan konfigurasi &amp; paket terpilih. Tidak ada repo terpisah, jadi tidak ada “versi AmbaOS” usang yang tertinggal
+dari repo lain — paketnya selalu mengikuti Arch; yang berubah antar-rilis
+AmbaOS hanyalah konfigurasi dan pilihan paketnya (lihat CHANGELOG).</p>
 <h4>Apakah harus paham terminal?</h4>
 <p>Tidak untuk pemakaian harian: update dan pemasangan aplikasi bisa dari GUI (<b>Selamat Datang</b>, <b>Software</b>).
 Tapi untuk ngoding, terminal cepat menjadi keharusan — dan bagian 9–10 di panduan ini sudah menyiapkan semuanya.</p>
@@ -693,7 +700,7 @@ dokumentasi AmbaOS dilisensikan <b>GPL-3.0</b>.</p>
 <a href="https://aur.archlinux.org/">AUR</a> · <a href="https://flathub.org/">Flathub</a>.</p>
 
 <footer>
-  AmbaOS 1.0 — dokumen ini juga tersedia offline di <code>/usr/share/ambaos/panduan.html</code> pada sistem yang terpasang.
+  AmbaOS 2.0 — dokumen ini juga tersedia offline di <code>/usr/share/ambaos/panduan.html</code> pada sistem yang terpasang.
   Terakhir diperbarui: Desember 2026.
 </footer>
 </main>

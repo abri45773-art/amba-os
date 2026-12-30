@@ -15,14 +15,16 @@ AUTOSTART=0
 # Di ISO live tidak perlu: installer grafis sudah terbuka otomatis
 [[ -d /run/archiso ]] && exit 0
 
-# Hanya tampil sekali otomatis
+command -v zenity >/dev/null 2>&1 || { echo "zenity tidak terpasang"; exit 1; }
+
+# Hanya tampil sekali otomatis. Penanda disentuh SETELAH zenity terbukti
+# ada (versi lama menandainya lebih dulu, sehingga welcome hangus
+# selamanya bila zenity gagal jalan saat pertama kali).
 MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/ambaos/welcome-shown"
 if [[ $AUTOSTART -eq 1 ]]; then
     [[ -f "$MARKER" ]] && exit 0
     mkdir -p "$(dirname "$MARKER")" 2>/dev/null && touch "$MARKER" 2>/dev/null
 fi
-
-command -v zenity >/dev/null 2>&1 || { echo "zenity tidak terpasang"; exit 1; }
 
 say() {
     zenity --info --title="$APP_TITLE" --width=440 --text="$1" 2>/dev/null
@@ -76,7 +78,7 @@ while true; do
         --column="Aksi" --column="Keterangan" \
         "Perbarui sistem"        "pacman + Flatpak + AUR dalam satu klik" \
         "Pasang aplikasi tambahan" "Chrome, Discord, Spotify, Android Studio, GIMP, dll." \
-        "Aktifkan firewall"      "Blokir koneksi masuk yang tidak diminta (ufw)" \
+        "Aktifkan firewall"      "Periksa/aktifkan firewall ufw (bawaan: aktif, tolak masuk)" \
         "Informasi sistem"       "CPU, RAM, disk, GPU, jaringan" \
         "Cek kesehatan sistem"   "Deteksi masalah umum (ambaos-doctor)" \
         "Buka panduan AmbaOS"    "Panduan pemakaian dan troubleshooting" \
@@ -115,7 +117,7 @@ while true; do
             ;;
         "Tentang AmbaOS")
             zenity --info --title="Tentang AmbaOS" --width=460 --text="\
-<b>AmbaOS 1.0</b>
+<b>AmbaOS 2.0</b>
 Arch Linux untuk coding &amp; kerja sehari-hari
 
 - Basis: Arch Linux (rolling release)
@@ -124,6 +126,7 @@ Arch Linux untuk coding &amp; kerja sehari-hari
 - Kernel: linux + linux-lts
 - Swap: zram (terkompresi di RAM)
 - Pembaruan: ambaos-update
+- Keamanan: firewall ufw aktif, root terkunci, password min. 8 karakter
 
 Proyek ini hanya menambahkan konfigurasi, skrip, dan pemilihan paket
 di atas Arch Linux resmi. Semua paket berasal dari repo resmi Arch

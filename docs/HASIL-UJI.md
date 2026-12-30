@@ -1,6 +1,42 @@
 # Laporan build & pengujian
 
-Semua yang tercatat di sini dikerjakan di lingkungan build (Ubuntu 22.04, Docker 27, 5 vCPU, 8 GB RAM,
+## Pembaruan v2.0 (2026-12-30) — audit bug & hardening, level sumber
+
+Bagian bawah dokumen ini adalah catatan build **v1.0** yang historis dan tidak diubah.
+Rilis v2.0 adalah perbaikan sumber (tanpa perubahan pendekatan build): audit keamanan
+penuh terhadap semua skrip/konfigurasi, perbaikan bug yang ditemukan, dan hardening
+sistem terpasang (detail: `CHANGELOG.md`).
+
+**Penting:** ISO v2.0 **belum dibangun ulang** saat catatan ini ditulis — audit v2.0
+dikerjakan di lingkungan tanpa Docker/KVM dan tanpa akses mirror Arch Linux
+(jaringan sandbox terbatas), jadi tidak ada ISO/SHA-256 baru yang diklaim di sini.
+Cara memproduksinya sama seperti v1.0: `./scripts/build-iso-docker.sh`, lalu
+`./scripts/run-qemu.sh` untuk uji boot, dan perbarui bagian ini dengan hasil build nyata.
+
+Yang sudah diverifikasi pada v2.0 (dijalankan di lingkungan audit):
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `bash -n` semua skrip (16 berkas termasuk `profiledef.sh`) | Lolos |
+| `shellcheck -S warning` semua skrip | Bersih (sebelumnya 5 warning: SC2054/SC2337/SC2043/SC2034/SC2012) |
+| Validasi YAML semua `iso/airootfs/etc/calamares/**/*.conf` + workflow CI (PyYAML) | Valid (27 berkas) |
+| `scripts/check-security.sh` (32 pemeriksaan: versi, password, SigLevel, root-lock, NOPASSWD, sysctl, ufw, sshd, docker, paket) | Semua lulus |
+| Regresi `ambaos-postinstall --chroot` tanpa argumen | **Hang (timeout 124s) → kini keluar kode 2 seketika** |
+| Validasi argumen `--ngawur` (postinstall, update) & `--disk abc` (run-qemu) | Ditolak rapi (exit 2) |
+| `make clean OUT_DIR=/` | Ditolak (sebelumnya berarti `rm -rf /`); `make clean OUT_DIR=<dir-aman>` tetap bekerja |
+| Parser `check-packages.sh` dengan komentar ber-indent | Tidak lagi terbaca sebagai paket |
+| `ambaos-doctor` dijalankan end-to-end (sandbox) | Selesai normal, bagian Keamanan tampil |
+| Hitung paket `packages.x86_64` | 159 paket nyata (dokumentasi lama salah tulis 158; `dhcpcd` dihapus, `libpwquality` ditambah) |
+
+Belum terverifikasi untuk v2.0 (butuh build nyata): isi squashfs hasil pacstrap dengan
+paket-paket terbaru, boot QEMU/UEFI-BIOS dari bootloader asli, dan instalasi Calamares
+penuh (terutama: password min. 8, ufw aktif pasca-instalasi, root terkunci, grup docker
+kosong). Script `lint.sh` + CI GitHub kini menjaga pemeriksaan level sumber di atas
+tidak regresi pada setiap perubahan.
+
+---
+
+Semua catatan v1.0 di bawah ini dikerjakan di lingkungan build (Ubuntu 22.04, Docker 27, 5 vCPU, 8 GB RAM,
 tanpa KVM) memakai `scripts/build-iso-docker.sh`.
 
 ## 1. Artefak

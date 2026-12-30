@@ -7,6 +7,7 @@ set -uo pipefail
 
 ok()   { printf '  [ OK ] %s\n' "$*"; }
 bad()  { printf '  [ !! ] %s\n' "$*"; }
+warn() { printf '  [warn] %s\n' "$*"; }
 info() { printf '  [info] %s\n' "$*"; }
 
 echo "=============== AmbaOS Doctor ==============="
@@ -14,7 +15,11 @@ echo "=============== AmbaOS Doctor ==============="
 # 1. Firmware & boot
 if [[ -d /sys/firmware/efi ]]; then
     ok "Booting mode UEFI"
-    if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi enabled; then
+    SB_STATE=""
+    if command -v mokutil >/dev/null 2>&1; then
+        SB_STATE="$(mokutil --sb-state 2>/dev/null || true)"
+    fi
+    if [[ "$SB_STATE" == *"enabled"* ]]; then
         bad "Secure Boot AKTIF - driver pihak ketiga (mis. NVIDIA) bisa perlu setup ulang"
     else
         ok "Secure Boot tidak menghalangi"
@@ -24,7 +29,8 @@ else
 fi
 
 # 2. Ruang disk
-AVAIL_MB="$(df -Pm / | awk 'NR==2{print $4}')"
+AVAIL_MB="$(df -Pm / 2>/dev/null | awk 'NR==2{print $4}')"
+AVAIL_MB="${AVAIL_MB:-0}"
 if (( AVAIL_MB < 2048 )); then
     bad "Sisa disk root hanya ${AVAIL_MB} MB - segera bersihkan (clean)"
 else
@@ -72,16 +78,23 @@ fi
 REAL_USER="${SUDO_USER:-$(awk -F: '$3>=1000 && $3<60000 {print $1; exit}' /etc/passwd)}"
 if [[ -n "$REAL_USER" ]]; then
     GROUPS_USER="$(id -nG "$REAL_USER" 2>/dev/null)"
-    for g in wheel; do
-        if [[ " $GROUPS_USER " == *" $g "* ]]; then ok "Pengguna $REAL_USER ada di grup $g"; else bad "Pengguna $REAL_USER TIDAK ada di grup $g (sudo tidak akan jalan)"; fi
-    done
+    if [[ " $GROUPS_USER " == *" wheel "* ]]; then
+        ok "Pengguna $REAL_USER ada di grup wheel"
+    else
+        bad "Pengguna $REAL_USER TIDAK ada di grup wheel (sudo tidak akan jalan)"
+    fi
     if command -v docker >/dev/null 2>&1; then
-        if [[ " $GROUPS_USER " == *" docker "* ]]; then ok "Pengguna $REAL_USER ada di grup docker"; else info "Pengguna $REAL_USER belum di grup docker (sudo usermod -aG docker $REAL_USER)"; fi
+        if [[ " $GROUPS_USER " == *" docker "* ]]; then
+            warn "Pengguna $REAL_USER ada di grup docker - setara root. Hapus bila tidak perlu: sudo gpasswd -d $REAL_USER docker"
+        else
+            info "Pengguna $REAL_USER tidak di grup docker (disengaja sejak v2.0; pakai sudo docker bila perlu)"
+        fi
     fi
 fi
 
 # 8. Swap
-if swapon --show 2>/dev/null | grep -q .; then
+SWAP_OUT="$(swapon --show 2>/dev/null || true)"
+if [[ -n "$SWAP_OUT" ]]; then
     ok "Swap aktif ($(swapon --show --noheadings --bytes | awk '{s+=$3} END{printf "%.1f GiB", s/1024/1024/1024}'))"
 else
     bad "Tidak ada swap aktif - pasang zram-generator atau buat swapfile"
@@ -104,5 +117,55 @@ fi
 # 10. Laporan error journal
 ERRS="$(journalctl -p 3 -b --no-pager 2>/dev/null | grep -vc '^-- ' || true)"
 info "Pesan error di journal boot ini: ${ERRS:-0} (lihat: journalctl -p 3 -b)"
+
+# 11. Keamanan -----------------------------------------------------------
+echo "--------------- Keamanan --------------------"
+
+# Akun root harus terkunci (semua lewat sudo).
+ROOT_STATE="$(passwd -S root 2>/dev/null | awk '{print $2}')"
+if [[ "$ROOT_STATE" == "L" ]]; then
+    ok "Akun root terkunci (login hanya via sudo pengguna)"
+else
+    bad "Akun root TIDAK terkunci (status: ${ROOT_STATE:-?}) - kunci: sudo usermod -L root"
+fi
+
+# Firewall ufw: ENABLED di config (status penuh butuh root).
+if [[ -f /etc/ufw/ufw.conf ]] && grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then
+    ok "Firewall ufw aktif (ENABLED=yes, tolak masuk bawaan)"
+else
+    warn "Firewall ufw tidak aktif - aktifkan: sudo ufw --force enable"
+fi
+
+# Sisa konfigurasi live (sudo tanpa password) TIDAK boleh ada di sistem
+# terpasang. Di sesi live (/run/archiso) ini memang disengaja.
+LIVE_SUDOERS="$(grep -rl 'NOPASSWD' /etc/sudoers.d/ 2>/dev/null || true)"
+if [[ -n "$LIVE_SUDOERS" ]]; then
+    if [[ -d /run/archiso ]]; then
+        info "Sudo tanpa password aktif (normal untuk sesi live): $LIVE_SUDOERS"
+    else
+        bad "Ada sudo TANPA password di sistem terpasang: $LIVE_SUDOERS - hapus berkasnya"
+    fi
+else
+    ok "Tidak ada sudo tanpa password di /etc/sudoers.d"
+fi
+
+# sshd: bawaan mati. Bila dinyalakan, ingatkan soal login password.
+if systemctl is-enabled sshd.service >/dev/null 2>&1 || systemctl is-enabled ssh.service >/dev/null 2>&1; then
+    warn "Server SSH (sshd) AKTIF - pastikan hanya lewat kunci, bukan password:"
+    info "  tambahkan 'PasswordAuthentication no' di /etc/ssh/sshd_config.d/ lalu restart sshd"
+else
+    ok "Server SSH tidak aktif (bawaan AmbaOS)"
+fi
+
+# Paket menunggu update (butuh database sinkron; hasil perkiraan).
+if command -v checkupdates >/dev/null 2>&1; then
+    PENDING="$(timeout 25 checkupdates 2>/dev/null | wc -l || true)"
+    PENDING="${PENDING:-0}"
+    if (( PENDING > 0 )); then
+        warn "$PENDING paket menunggu update - jalankan: ambaos-update"
+    else
+        ok "Tidak ada paket tertunda yang terdeteksi (checkupdates)"
+    fi
+fi
 
 echo "============================================="
