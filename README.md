@@ -8,6 +8,8 @@ konfigurasi, skrip bantuan, dan branding.
 
 > **Status proyek:** ISO dibangun dengan `archiso` (skrip resmi Arch). Hasil build dan catatan
 > pengujian ada di bagian [Hasil build](#hasil-build).
+>
+> **Repositori:** <https://github.com/abri45773-art/amba-os> · Lisensi: GPL-3.0
 
 ---
 
