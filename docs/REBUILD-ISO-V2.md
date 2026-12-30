@@ -27,7 +27,8 @@ peringatan — layanan `dhcpcd` memang tidak pernah di-enable di kedua versi.
   `mksquashfs`), `sha256sum`/`sha512sum`, `blkid`.
   - Arch: `sudo pacman -S xorriso squashfs-tools`
   - Debian/Ubuntu: `sudo apt install squashfs-tools xorriso`
-- Hak root (`sudo`), ruang disk bebas **≥ 30 GB** untuk direktori kerja.
+- Hak root (`sudo`), ruang disk bebas **≥ 20 GB** untuk direktori kerja
+  (skrip menghapus bagian sementara seiring jalan; `MIN_FREE_GB=…` mengubah ambang).
 - Internet untuk mengunduh 3 bagian ISO v1.0 (±4,5 GB) dari rilis v1.0.
 - Checkout repo ini pada versi v2.0 (ada `iso/airootfs/usr/share/ambaos/VERSION`).
 
@@ -61,7 +62,25 @@ Yang dilakukan skrip, langkah demi langkah:
    di menu boot, dan SHA-256 ISO hasil.
 
 Variabel: `WORK_DIR=` (default `work-v2fromv1/`), `V2_ISO=` (path hasil),
-`SQUASHFS_LEVEL=3` (lebih cepat/hemat RAM, ISO lebih besar), `KEEP_WORK=1`.
+`SQUASHFS_LEVEL=3` (lebih cepat/hemat RAM, ISO lebih besar), `KEEP_WORK=1`,
+`KEEP_PARTS=1`, `MIN_FREE_GB=20`.
+
+## Cara otomatis lewat GitHub Actions (disarankan)
+
+Workflow siap-tempel ada di `docs/github/workflows/transplant-iso.yml`.
+Token otomasi tidak bisa membuat berkas di `.github/workflows/` (403 izin
+`workflows`), jadi pemilik repo menempelkannya **satu kali** lewat web UI:
+
+1. <https://github.com/abri45773-art/amba-os> → **Add file → Create new file**
+2. Nama berkas: `.github/workflows/transplant-iso.yml`
+3. Salin isi berkas `docs/github/workflows/transplant-iso.yml` mulai baris
+   `name:` ke bawah → **Commit changes**
+4. Tab **Actions** → *Transplant ISO v1.0 menjadi v2.0* → **Run workflow**
+
+Runner GitHub mengunduh ISO v1.0 dari rilis, menjalankan skrip transplantasi
+ini, memecah hasilnya (< 2 GiB/aset) dan mengunggahnya ke **rilis v2.0**
+beserta `SHA256SUMS` — tanpa perlu komputer lokal. Tetap lakukan uji boot
+QEMU pada ISO hasil unduhan sebelum dibagikan luas.
 
 ## Verifikasi wajib sebelum dibagikan
 
