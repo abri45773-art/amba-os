@@ -35,4 +35,6 @@ file_permissions=(
   ["/usr/local/bin/ambaos-update"]="0:0:755"
   ["/usr/local/bin/ambaos-info"]="0:0:755"
   ["/usr/local/bin/ambaos-doctor"]="0:0:755"
+  ["/usr/local/bin/ambaos-installer"]="0:0:755"
+  ["/usr/local/bin/ambaos-askpass"]="0:0:755"
 )

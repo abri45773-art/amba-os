@@ -24,7 +24,7 @@ konfigurasi, skrip bantuan, dan branding.
 | CLI harian | `eza`, `bat`, `ripgrep`, `fd`, `fzf`, `jq`, `yq`, `btop`, `fastfetch`, `plocate`, `meld` |
 | Kerja kantor | LibreOffice Fresh (+ bahasa Indonesia), Firefox, Thunderbird, VLC, CUPS, Deja Dup (backup), GIMP? (opsional via `ambaos-extras`) |
 | Keamanan | `ufw` (aktif), tanpa password root (pakai `sudo`), Flathub untuk aplikasi sandbox |
-| Bantuan | `ambaos-welcome` (GUI), `ambaos-extras` (pasang aplikasi 1 klik), `ambaos-update`, `ambaos-info`, `ambaos-doctor`, panduan HTML offline |
+| Bantuan | `ambaos-welcome` (GUI), `ambaos-extras` (pasang aplikasi 1 klik), `ambaos-update`, `ambaos-info`, `ambaos-doctor`, `ambaos-installer`, panduan HTML offline |
 
 ## 2. Isi repositori
 
@@ -37,7 +37,7 @@ ambaos/
 │   ├── efiboot/ grub/ syslinux/ # menu boot UEFI & BIOS
 │   └── airootfs/                # isi sistem live = juga isi sistem terpasang
 │       ├── etc/                 # locale, gdm, dconf, skel, calamares, sudoers, sysctl, zram
-│       ├── usr/local/bin/       # ambaos-welcome, -extras, -update, -info, -doctor, -postinstall
+│       ├── usr/local/bin/       # ambaos-installer, -welcome, -extras, -update, -info, -doctor, -postinstall, -askpass
 │       ├── usr/share/ambaos/    # panduan HTML, .desktop khusus live
 │       └── root/customize_airootfs.sh  # dijalankan mkarchiso di chroot saat build
 ├── repo/                        # paket lokal hasil build (calamares dari AUR)
@@ -107,7 +107,7 @@ sudo dd if=out/ambaos-*.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ## 6. Instalasi (Calamares)
 
 1. Boot dari USB → pilih **AmbaOS Live**.
-2. Desktop muncul, installer terbuka otomatis (kalau tidak: ikon *Pasang AmbaOS* atau `sudo -E calamares`).
+2. Desktop muncul, installer terbuka otomatis (kalau tidak: ikon *Pasang AmbaOS* atau perintah `ambaos-installer`).
 3. Ikuti halaman: **Sambutan → Bahasa & zona waktu → Keyboard → Partisi → Pengguna → Ringkasan → Pasang**.
 4. Setelah selesai, cabut USB dan reboot. GRUB akan menampilkan **AmbaOS** (plus `linux-lts` sebagai cadangan).
 
@@ -122,7 +122,7 @@ Detail langkah, termasuk dual-boot Windows dan partisi manual, ada di [`docs/pan
 | `ambaos-extras` | Pasang Chrome, Discord, Spotify, Android Studio, GIMP, OBS, dll. (pacman/Flatpak/AUR) |
 | `ambaos-info` | Ringkasan CPU/RAM/disk/GPU/jaringan (enak untuk minta bantuan) |
 | `ambaos-doctor` | Cek masalah umum: Secure Boot, disk, layanan gagal, lock pacman, swap, audio |
-| `ambaos-postinstall --yay` | Pasang AUR helper `yay` |
+| `sudo ambaos-postinstall --yay` | Pasang AUR helper `yay` |
 
 Alias bash yang sering dipakai: `update`, `install`, `search`, `remove`, `clean`, `gs`, `gc`, `gp`, `ll`, `la`, `lt`, `..`, `serve`, `myip`, `venv`, `t` (tmux). Lihat lengkap: `alias`.
 
@@ -131,7 +131,7 @@ Alias bash yang sering dipakai: `update`, `install`, `search`, `remove`, `clean`
 | Keputusan | Alasan |
 |---|---|
 | **GNOME** + `dash-to-panel` | Paling ramah pemula; taskbar + menu aplikasi mirip Windows |
-| **Sesi live memakai X11**, sistem terpasang memakai **Wayland** | Calamares butuh root dan tidak bisa terhubung ke compositor Wayland milik user; X11 di live menghindari masalah itu. `etc/gdm/custom.conf` dihapus installer sehingga sistem jadi memakai Wayland |
+| **Sesi live dan terpasang sama-sama Wayland** | GNOME 51+ hanya menyediakan sesi Wayland (tidak ada `/usr/share/xsessions`), jadi `WaylandEnable=false` membuat sesi live tidak bisa dibuka. Calamares dijalankan lewat `ambaos-installer` yang meneruskan variabel tampilan ke `sudo` |
 | **Ext4 saja** | Paling stabil, paling mudah dirawat, cocok dengan GRUB tanpa trik subvolume |
 | **Tanpa partisi swap, pakai `zram`** | Swap terkompresi di RAM: cepat, hemat disk, tidak perlu ukuran partisi. Konsekuensi: hibernate tidak didukung |
 | **Tanpa password root** | Seperti Ubuntu: semua lewat `sudo` (pengguna di grup `wheel`) |

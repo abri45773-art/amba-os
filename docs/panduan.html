@@ -301,7 +301,7 @@ tergantung kecepatan disk.</p>
   <li><b>Boot dari USB</b> → di menu pilih <b>AmbaOS Live</b> (entri kedua, <i>mode aman / verbose</i>, untuk mencari
   penyebab kalau gagal boot).</li>
   <li><b>Desktop muncul</b> → installer terbuka otomatis. Kalau tidak, klik ikon <b>Pasang AmbaOS</b> di menu aplikasi
-  atau jalankan <code>sudo -E calamares</code> di terminal.</li>
+  atau jalankan <code>ambaos-installer</code> di terminal.</li>
   <li><b>Halaman sambutan</b> → installer memeriksa syarat minimum: RAM ≥ 2 GB dan ruang disk ≥ 12 GB.</li>
   <li><b>Bahasa &amp; zona waktu</b> → pilih <b>Bahasa Indonesia</b>, format wilayah Indonesia, zona waktu <b>Asia/Jakarta</b>
   (atau sesuai lokasi Anda).</li>
@@ -580,7 +580,7 @@ atau <code>yay -S visual-studio-code-bin</code>.</div>
   <tbody>
     <tr><td>USB tidak terdeteksi / “No bootable device”</td><td>Secure Boot aktif, atau ISO tidak ditulis benar</td><td>Matikan Secure Boot; tulis ulang ISO dengan Rufus mode DD / <code>dd</code>; coba entri <b>mode aman</b></td></tr>
     <tr><td>Layar hitam setelah menu boot</td><td>Masalah driver GPU (NVIDIA lama, kartu sangat baru)</td><td>Pilih entri <b>mode aman/verbose</b> untuk melihat pesan; tambahkan parameter <code>nomodeset</code> di menu GRUB (tekan <span class="kbd">e</span> saat menu muncul)</td></tr>
-    <tr><td>Installer tidak muncul setelah desktop</td><td>Autostart gagal</td><td>Jalankan <code>sudo -E calamares</code> di terminal, atau <code>sudo archinstall</code> sebagai cadangan</td></tr>
+    <tr><td>Installer tidak muncul setelah desktop</td><td>Autostart gagal</td><td>Jalankan <code>ambaos-installer</code> di terminal, atau <code>sudo archinstall</code> sebagai cadangan</td></tr>
     <tr><td>Wi-Fi tidak terdeteksi</td><td>Firmware tidak lengkap atau Wi-Fi dimatikan</td><td>Cek <code>rfkill list</code>; sambungkan kabel LAN/USB tethering lalu <code>ambaos-update</code></td></tr>
     <tr><td>Tidak ada suara</td><td>Profil audio salah / kartu belum dipilih</td><td>Buka <code>pavucontrol</code> → tab Configuration → pilih profil; cek <code>wpctl status</code></td></tr>
     <tr><td>Bluetooth tidak menemukan perangkat</td><td>Layanan mati</td><td><code>sudo systemctl enable --now bluetooth</code></td></tr>

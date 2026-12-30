@@ -1,33 +1,40 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  Uji ISO AmbaOS di QEMU (KVM). Disarankan untuk mencoba sebelum
-#  membakar ke USB.
+#  Uji ISO AmbaOS di QEMU. Disarankan untuk mencoba sebelum membakar
+#  ke USB. Tanpa /dev/kvm otomatis memakai emulasi TCG (lambat).
 #
 #  Pemakaian:
-#    ./scripts/run-qemu.sh [--uefi] [--bios] [--disk ukuran_GB]
+#    ./scripts/run-qemu.sh [--uefi] [--bios] [--disk ukuran_GB] [--headless]
 #  Default: UEFI, RAM 4G, 4 vCPU, disk kosong 24G.
 # =====================================================================
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO="${ISO:-$(ls -1t "$ROOT_DIR"/out/*.iso 2>/dev/null | head -1)}"
 MODE="uefi"
 DISK_GB=24
 RAM=4096
 CPUS=4
+HEADLESS=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --uefi) MODE="uefi"; shift ;;
         --bios) MODE="bios"; shift ;;
-        --disk) DISK_GB="$2"; shift 2 ;;
+        --disk) DISK_GB="${2:?ukuran disk diperlukan}"; shift 2 ;;
+        --headless) HEADLESS=1; shift ;;
         -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
         *) echo "Opsi tidak dikenal: $1"; exit 1 ;;
     esac
 done
 
-[[ -f "$ISO" ]] || { echo "ISO tidak ditemukan. Jalankan build dulu (out/*.iso)."; exit 1; }
-command -v qemu-system-x86_64 >/dev/null || { echo "Pasang qemu-desktop dulu."; exit 1; }
+if [[ -z "${ISO:-}" ]]; then
+    shopt -s nullglob
+    isos=("$ROOT_DIR"/out/*.iso)
+    [[ ${#isos[@]} -gt 0 ]] || { echo "ISO tidak ditemukan. Jalankan build dulu (out/*.iso)." >&2; exit 1; }
+    ISO="$(ls -1t "${isos[@]}" | head -1)"
+fi
+[[ -f "$ISO" ]] || { echo "ISO tidak ditemukan: $ISO" >&2; exit 1; }
+command -v qemu-system-x86_64 >/dev/null || { echo "Pasang qemu-desktop dulu." >&2; exit 1; }
 
 DISK="${DISK:-/tmp/ambaos-test.qcow2}"
 if [[ ! -f "$DISK" ]]; then
@@ -35,19 +42,54 @@ if [[ ! -f "$DISK" ]]; then
 fi
 
 ARGS=(
-    -enable-kvm -cpu host -smp "$CPUS" -m "$RAM"
+    -smp "$CPUS" -m "$RAM"
     -drive "file=$ISO,media=cdrom,readonly=on"
     -drive "file=$DISK,format=qcow2,if=virtio"
     -boot d
-    -device virtio-vga-gl -display gtk,gl=on
     -device qemu-xhci -device usb-tablet
     -nic user,model=virtio-net-pci
 )
 
+# Akselerasi: KVM kalau tersedia, kalau tidak TCG (lebih lambat tapi jalan).
+if [[ -e /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+    ARGS+=(-enable-kvm -cpu host)
+else
+    echo "Catatan: /dev/kvm tidak tersedia - memakai emulasi TCG (lambat)." >&2
+    ARGS+=(-accel tcg,thread=multi -cpu max)
+fi
+
+# Tampilan: GTK kalau ada sesi grafis, kalau tidak serial di terminal.
+if [[ $HEADLESS -eq 1 || ( -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ) ]]; then
+    ARGS+=(-display none -serial mon:stdio)
+else
+    ARGS+=(-device virtio-vga -display gtk)
+fi
+
 if [[ "$MODE" == "uefi" ]]; then
-    for fw in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/ovmf/OVMF.fd /usr/share/edk2-ovmf/x64/OVMF_CODE.fd; do
-        if [[ -f "$fw" ]]; then ARGS+=(-drive "if=pflash,format=raw,readonly=on,file=$fw"); break; fi
+    UEFI_OK=0
+    # Pasangan OVMF_CODE + OVMF_VARS (vars disalin agar bisa ditulis).
+    for pair in \
+        "/usr/share/edk2/x64/OVMF_CODE.4m.fd:/usr/share/edk2/x64/OVMF_VARS.4m.fd" \
+        "/usr/share/edk2/x64/OVMF_CODE.fd:/usr/share/edk2/x64/OVMF_VARS.fd" \
+        "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd:/usr/share/edk2-ovmf/x64/OVMF_VARS.fd"; do
+        code="${pair%%:*}"; vars="${pair##*:}"
+        if [[ -f "$code" && -f "$vars" ]]; then
+            VARS_TMP="$(mktemp /tmp/ambaos-ovmf-vars.XXXXXX.fd)"
+            cp -f "$vars" "$VARS_TMP"
+            ARGS+=(-drive "if=pflash,format=raw,readonly=on,file=$code"
+                   -drive "if=pflash,format=raw,file=$VARS_TMP")
+            UEFI_OK=1
+            break
+        fi
     done
+    # OVMF gabungan (code+vars dalam satu file).
+    if [[ $UEFI_OK -eq 0 && -f /usr/share/ovmf/OVMF.fd ]]; then
+        ARGS+=(-bios /usr/share/ovmf/OVMF.fd)
+        UEFI_OK=1
+    fi
+    if [[ $UEFI_OK -eq 0 ]]; then
+        echo "Peringatan: firmware OVMF tidak ditemukan; QEMU memakai BIOS." >&2
+    fi
 fi
 
 echo "Menjalankan QEMU ($MODE) dengan $ISO ..."

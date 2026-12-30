@@ -9,6 +9,10 @@ APP_TITLE="AmbaOS - Aplikasi Tambahan"
 
 command -v zenity >/dev/null 2>&1 || { echo "zenity tidak terpasang"; exit 1; }
 
+# yay memanggil sudo untuk memasang paket; dari GUI tidak ada terminal,
+# jadi sudo diarahkan memakai dialog zenity (sudo -A).
+export SUDO_ASKPASS="/usr/local/bin/ambaos-askpass"
+
 # Pastikan repo Flathub (user) tersedia
 if command -v flatpak >/dev/null 2>&1; then
     flatpak remote-add --user --if-not-exists flathub \
@@ -98,7 +102,7 @@ while IFS= read -r name; do
     case "$src" in
         pacman)  pkexec pacman -S --needed --noconfirm "$id" >>"$LOG" 2>&1 ;;
         flatpak) flatpak install -y --user flathub "$id" >>"$LOG" 2>&1 ;;
-        aur)     yay -S --needed --noconfirm "$id" >>"$LOG" 2>&1 ;;
+        aur)     yay -S --needed --noconfirm --sudoflags="-A" "$id" >>"$LOG" 2>&1 ;;
     esac
     rc=$?
     if [[ $rc -ne 0 ]]; then

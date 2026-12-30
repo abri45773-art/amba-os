@@ -35,7 +35,15 @@ run_root_progress() {
     local log rc
     log="$(mktemp)"
 
-    pkexec "$@" >"$log" 2>&1 &
+    # Teruskan variabel tampilan agar dialog zenity (sudo -A / askpass)
+    # di dalam proses root tetap bisa tampil.
+    local env_args=()
+    local var
+    for var in DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR XAUTHORITY; do
+        [[ -n "${!var:-}" ]] && env_args+=("$var=${!var}")
+    done
+
+    pkexec /usr/bin/env "${env_args[@]}" "$@" >"$log" 2>&1 &
     local pid=$!
 
     ( while kill -0 "$pid" 2>/dev/null; do echo "# $title"; sleep 0.4; done ) |

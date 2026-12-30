@@ -33,7 +33,13 @@ if command -v yay >/dev/null 2>&1; then
         REAL_USER="$(awk -F: '$3 >= 1000 && $3 < 60000 {print $1; exit}' /etc/passwd)"
     fi
     if [[ -n "$REAL_USER" ]]; then
-        runuser -u "$REAL_USER" -- yay -Syu --noconfirm || echo "(AUR dilewati)"
+        if [[ -t 0 ]]; then
+            runuser -u "$REAL_USER" -- yay -Syu --noconfirm || echo "(AUR dilewati)"
+        else
+            # Tanpa terminal (dipanggil dari GUI): minta kata sandi lewat zenity.
+            runuser -u "$REAL_USER" -- env SUDO_ASKPASS=/usr/local/bin/ambaos-askpass \
+                yay -Syu --noconfirm --sudoflags="-A" || echo "(AUR dilewati)"
+        fi
     fi
 fi
 

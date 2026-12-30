@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-askpass - dialog kata sandi untuk `sudo -A`.
+#  Dipakai yay saat memasang paket AUR dari GUI (tanpa terminal).
+# =====================================================================
+exec /usr/bin/zenity --password --title="AmbaOS - kata sandi administrator" \
+    --text="${1:-Masukkan kata sandi administrator Anda}" 2>/dev/null

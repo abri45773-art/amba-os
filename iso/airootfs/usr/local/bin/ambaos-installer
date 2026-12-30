@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# =====================================================================
+#  ambaos-installer - buka installer Calamares dari sesi grafis.
+#  Calamares butuh root, sedangkan `sudo` mereset environment sehingga
+#  variabel tampilan (Wayland/X11) hilang. Skrip ini meneruskan variabel
+#  tersebut secara eksplisit lewat `env`.
+# =====================================================================
+set -euo pipefail
+
+if [[ $EUID -eq 0 ]]; then
+    exec /usr/bin/calamares "$@"
+fi
+
+env_args=()
+for var in DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR XAUTHORITY \
+           XDG_SESSION_TYPE XDG_CURRENT_DESKTOP; do
+    if [[ -n "${!var:-}" ]]; then
+        env_args+=("$var=${!var}")
+    fi
+done
+
+exec /usr/bin/sudo /usr/bin/env "${env_args[@]}" /usr/bin/calamares "$@"

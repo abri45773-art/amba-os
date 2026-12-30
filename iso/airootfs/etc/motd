@@ -5,7 +5,7 @@
 
   Login otomatis sebagai "liveuser" (password: liveuser).
   Installer grafis terbuka otomatis. Kalau tidak terbuka:
-      sudo -E calamares
+      ambaos-installer
 
   Butuh bantuan?
       ambaos-info        # ringkasan sistem

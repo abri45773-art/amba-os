@@ -69,6 +69,7 @@ uv
 
 # --- Desktop GNOME -----------------------------------------------------
 gnome
+zenity
 gnome-tweaks
 gnome-shell-extensions
 gnome-shell-extension-appindicator

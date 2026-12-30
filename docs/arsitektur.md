@@ -43,12 +43,13 @@ untuk troubleshooting. Kernel: `vmlinuz-linux` (kernel `linux`), initramfs dibua
 
 1. `archiso` hook memasang squashfs lewat overlayfs → root dapat ditulis.
 2. `systemd` menyalakan `gdm.service` (di-enable di chroot build).
-3. GDM membaca `etc/gdm/custom.conf` (overlay): **autologin `liveuser`**, `WaylandEnable=false`.
-   - X11 dipilih khusus di live karena Calamares harus berjalan sebagai root dan kompositor Wayland
-     menolak klien dari UID lain.
+3. GDM membaca `etc/gdm/custom.conf` (overlay): **autologin `liveuser`** dengan sesi **Wayland**.
+   - GNOME 51+ tidak lagi menyediakan sesi X11 (`/usr/share/xsessions` tidak ada), jadi live memakai
+     Wayland. `WaylandEnable=false` justru membuat tidak ada sesi yang bisa dibuka.
 4. `liveuser` (UID 1000, grup `wheel`) punya sudo NOPASSWD (`etc/sudoers.d/10-liveuser`) dan aturan polkit
    (`etc/polkit-1/rules.d/49-ambaos-live.rules`).
-5. Autostart `~/.config/autostart/ambaos-installer.desktop` → `sudo -E calamares` setelah 6 detik.
+5. Autostart `~/.config/autostart/ambaos-installer.desktop` → `ambaos-installer` (sudo + meneruskan
+   `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR`, `DISPLAY`, `XAUTHORITY`) setelah 6 detik.
 6. `dconf` default (system-db:local) mengatur: tema gelap, taskbar `dash-to-panel` di bawah, ikon desktop,
    aplikasi favorit, wallpaper, tap-to-click, dll.
 
@@ -97,6 +98,8 @@ Tidak ada paket tambahan yang diunduh saat instalasi (offline). Karena itu paket
 | Skrip | Dipanggil oleh | Fungsi |
 |---|---|---|
 | `ambaos-postinstall` | `finalize` (Calamares), manual `sudo ambaos-postinstall` | enable layanan, ufw, zram, sysctl, blacklist pcspkr, docker group, folder kerja, Flathub (di sistem jadi), `--yay` untuk memasang `yay` |
+| `ambaos-installer` | ikon *Pasang AmbaOS* + autostart live | jalankan Calamares sebagai root dengan variabel tampilan diteruskan |
+| `ambaos-askpass` | `sudo -A` (dipanggil yay) | dialog kata sandi zenity untuk pemasangan paket AUR dari GUI |
 | `ambaos-welcome` | autostart login pertama + menu aplikasi | GUI zenity: update, aplikasi tambahan, firewall, info, doctor, panduan |
 | `ambaos-extras` | `ambaos-welcome` | checklist aplikasi → pacman / flatpak / AUR |
 | `ambaos-update` | manual / welcome | `pacman -Syu` + `flatpak update` + `yay -Syu` |
@@ -104,6 +107,7 @@ Tidak ada paket tambahan yang diunduh saat instalasi (offline). Karena itu paket
 | `ambaos-doctor` | manual / welcome | pemeriksaan masalah umum |
 
 Semua skrip memakai bash + utilitas standar (zenity untuk GUI) — tidak ada dependensi Python khusus.
+Paket `zenity` masuk `packages.x86_64` karena tidak ikut terpasang oleh grup `gnome`.
 
 ## 7. Kalau ingin men-debug build
 

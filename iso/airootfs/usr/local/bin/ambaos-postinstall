@@ -120,11 +120,20 @@ if [[ $WITH_YAY -eq 1 && $IN_CHROOT -eq 0 ]]; then
         BUILD_USER="${TARGET_USER:-builder}"
         BUILD_DIR="$(mktemp -d)"
         chown "$BUILD_USER" "$BUILD_DIR"
+        # Dependensi build yay (base-devel, git, go) dipasang sebagai root,
+        # lalu paket dibangun sebagai user biasa tanpa sudo (makepkg -si
+        # akan meminta kata sandi sudo dan gagal saat dipanggil dari GUI).
+        pacman -S --needed --noconfirm base-devel git go >/dev/null 2>&1 \
+            || warn "Sebagian dependensi build yay gagal dipasang."
         if runuser -u "$BUILD_USER" -- bash -c \
-            "git clone -q https://aur.archlinux.org/yay.git '$BUILD_DIR/yay' && cd '$BUILD_DIR/yay' && makepkg -si --noconfirm"; then
-            say "yay terpasang. Sekarang Anda bisa: yay -S nama-paket-aur"
+            "git clone -q https://aur.archlinux.org/yay.git '$BUILD_DIR/yay' && cd '$BUILD_DIR/yay' && makepkg -f --noconfirm --nodeps"; then
+            if pacman -U --noconfirm "$BUILD_DIR"/yay/yay-*.pkg.tar.zst >/dev/null; then
+                say "yay terpasang. Sekarang Anda bisa: yay -S nama-paket-aur"
+            else
+                warn "Gagal memasang paket yay."
+            fi
         else
-            warn "Gagal memasang yay."
+            warn "Gagal membangun yay."
         fi
         rm -rf "$BUILD_DIR"
     else
