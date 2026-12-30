@@ -17,7 +17,9 @@
 #
 #  Syarat host: Linux dengan xorriso, squashfs-tools, sha256sum;
 #  root (sudo) untuk unsquashfs/chroot/pacman -r; ruang disk bebas
-#  >= 30 GB di WORK_DIR; internet untuk mengunduh part ISO v1.0.
+#  >= 20 GB di WORK_DIR (MIN_FREE_GB=... untuk mengubah; bagian
+#  sementara dihapus seiring jalan agar puncak pemakaian kecil);
+#  internet untuk mengunduh part ISO v1.0.
 #  Host Arch Linux disarankan (pacman), tapi Debian/Ubuntu juga bisa
 #  (sudo apt install squashfs-tools xorriso).
 #
@@ -48,9 +50,10 @@ for cmd in xorriso unsquashfs mksquashfs sha256sum sha512sum blkid; do
 done
 mkdir -p "$WORK_DIR" "$(dirname "$V2_ISO")"
 
-say "[0/7] Cek ruang disk di $WORK_DIR (butuh >= 30 GB)..."
+MIN_FREE_GB="${MIN_FREE_GB:-20}"
+say "[0/7] Cek ruang disk di $WORK_DIR (butuh >= ${MIN_FREE_GB} GB)..."
 AVAIL_B="$(df --output=avail -B1 "$WORK_DIR" | tail -1 | tr -d ' ')"
-if [[ "$AVAIL_B" =~ ^[0-9]+$ ]] && (( AVAIL_B < 32212254720 )); then
+if [[ "$AVAIL_B" =~ ^[0-9]+$ ]] && (( AVAIL_B < MIN_FREE_GB * 1024 * 1024 * 1024 )); then
     die "ruang disk hanya $(df -h "$WORK_DIR" | awk 'NR==2{print $4}') bebas; kosongkan atau set WORK_DIR di disk lain"
 fi
 
@@ -74,6 +77,11 @@ GOT_SHA256="$(sha256sum "$V1_ISO" | awk '{print $1}')"
 [[ "$GOT_SHA256" == "$V1_SHA256" ]] \
     || die "SHA-256 ISO v1.0 tidak cocok (dapat $GOT_SHA256)"
 say "    SHA-256 v1.0 cocok."
+# Bagian-bagian unduhan tidak diperlukan lagi; hapus agar puncak disk kecil
+# (penting untuk GitHub Actions runner). KEEP_PARTS=1 untuk mempertahankannya.
+if [[ "${KEEP_PARTS:-0}" != "1" ]]; then
+    rm -rf "$WORK_DIR/parts"
+fi
 
 # --- 2. Ekstrak squashfs --------------------------------------------------
 say "[2/7] Mengekstrak airootfs.sfs dari ISO v1.0..."
@@ -85,6 +93,7 @@ SFS_SRC="$WORK_DIR/isoextract/ambaos/x86_64/airootfs.sfs"
 # unsquashfs sebagai root mempertahankan kepemilikan root:root asli.
 unsquashfs -d "$WORK_DIR/rootfs" "$SFS_SRC" >/dev/null
 ROOTFS="$WORK_DIR/rootfs"
+rm -rf "$WORK_DIR/isoextract"
 
 # --- 3. Timpa dengan pohon airootfs v2.0 ----------------------------------
 say "[3/7] Menimpa isi sistem dengan konfigurasi & skrip v2.0..."
@@ -155,6 +164,11 @@ mksquashfs "$ROOTFS" "$NEW_SFS" -noappend -comp zstd \
 SHA512_LINE="$(cd "$WORK_DIR" && sha512sum airootfs-v2.sfs)"
 printf '%s  airootfs.sfs\n' "$(echo "$SHA512_LINE" | awk '{print $1}')" \
     >"$WORK_DIR/airootfs-v2.sha512"
+# rootfs hasil ekstrak tidak diperlukan lagi setelah squashfs jadi;
+# hapus sebelum xorriso menulis ISO agar pemakaian disk puncak kecil.
+if [[ "${KEEP_WORK:-0}" != "1" ]]; then
+    rm -rf "$ROOTFS"
+fi
 
 say "    Menyunting ISO (setup boot v1.0 dipertahankan)..."
 rm -f "$V2_ISO"
@@ -190,8 +204,8 @@ fi
 sha256sum "$V2_ISO" | tee "$WORK_DIR/SHA256SUMS-v2-from-v1.txt"
 
 if [[ "${KEEP_WORK:-0}" != "1" ]]; then
-    say "Membersihkan rootfs hasil ekstrak (WORK_DIR dipertahankan untuk log)..."
-    rm -rf "$ROOTFS" "$VERIFY_DIR"
+    say "Membersihkan sisa verifikasi (WORK_DIR dipertahankan untuk log)..."
+    rm -rf "$VERIFY_DIR"
 fi
 
 cat <<EOF

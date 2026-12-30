@@ -1,0 +1,74 @@
+# =====================================================================
+#  CARA AKTIVASI (sekali saja, oleh pemilik repo):
+#    1. Buka https://github.com/abri45773-art/amba-os
+#    2. Add file > Create new file
+#    3. Nama berkas: .github/workflows/transplant-iso.yml
+#    4. Salin isi berkas INI mulai baris "name:" di bawah, lalu Commit.
+#    5. Tab Actions > "Transplant ISO v1.0 menjadi v2.0" > Run workflow.
+#  Workflow berjalan MANUAL (workflow_dispatch) dan akan:
+#  mengunduh ISO v1.0 dari rilis, menerapkan seluruh perbaikan v2.0
+#  ke isinya (scripts/make-iso-v2-from-v1.sh), lalu mengunggah hasilnya
+#  (terpecah < 2 GiB + SHA256SUMS) langsung ke rilis v2.0.
+#
+#  Kenapa manual? Token otomasi tidak memiliki izin "workflows" untuk
+#  membuat berkas di .github/workflows/ via git/API (403), sehingga
+#  salin-tempel satu kali oleh pemilik repo adalah cara yang benar.
+# =====================================================================
+name: Transplant ISO v1.0 menjadi v2.0
+
+on:
+  workflow_dispatch:
+
+# Token workflow butuh tulis untuk mengunggah aset ke rilis v2.0.
+permissions:
+  contents: write
+
+jobs:
+  transplant:
+    name: Transplantasi v2.0 ke ISO v1.0 & unggah aset
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout repo (skrip v2.0 di main)
+        uses: actions/checkout@v4
+
+      - name: Bebaskan ruang disk runner & tampilkan sisanya
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL \
+                     /usr/local/lib/android /usr/local/share/powershell || true
+          df -h .
+          free -h
+
+      - name: Pasang xorriso & squashfs-tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq squashfs-tools xorriso
+          xorriso -version 2>/dev/null | head -1 || true
+          mksquashfs -version 2>/dev/null | head -1 || true
+
+      - name: Transplantasi (unduh ISO v1.0, timpa isi v2.0, kemas ulang)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MIN_FREE_GB: "20"
+        run: sudo GH_TOKEN="$GH_TOKEN" MIN_FREE_GB="$MIN_FREE_GB" ./scripts/make-iso-v2-from-v1.sh
+
+      - name: Ambil kepemilikan hasil, pecah ISO & buat SHA256SUMS
+        run: |
+          sudo chown -R "$(id -un)" out work-v2fromv1 || true
+          cd out
+          split -b 1500M ambaos-v2.0-from-v1-x86_64.iso ambaos-v2.0-from-v1-x86_64.iso.part-
+          sha256sum ambaos-v2.0-from-v1-x86_64.iso.part-* > SHA256SUMS
+          ls -lh
+          cat SHA256SUMS
+
+      - name: Unggah part ISO & SHA256SUMS ke rilis v2.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v2.0 out/ambaos-v2.0-from-v1-x86_64.iso.part-* out/SHA256SUMS --clobber
+
+      - name: Simpan SHA256SUMS sebagai artefak cadangan
+        uses: actions/upload-artifact@v4
+        with:
+          name: ambaos-v2.0-from-v1-SHA256SUMS
+          path: out/SHA256SUMS
+          if-no-files-found: error
